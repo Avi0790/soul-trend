@@ -1,0 +1,15 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Going to eSewa{% endblock %}
+
+{% block content %}
+<div class="narrow panel center">
+  <h1>Taking you to eSewa</h1>
+  <p>Order #{{ order.id }} &middot; {{ order.total|npr }}</p>
+  <form id="esewa-form" method="POST" action="{{ action }}">
+    {% for name, value in fields.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button type="submit" class="btn btn-green">Continue to eSewa</button>
+  </form>
+</div>
+<script>document.getElementById('esewa-form').submit();</script>
+{% endblock %}

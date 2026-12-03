@@ -1,0 +1,17 @@
+{% extends 'main/base.html' %}
+
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:800px">
+  <h1>My Orders</h1>
+  {% for order in orders %}
+    {% include 'store/_order.html' with show_cancel=True %}
+  {% empty %}
+    <div class="panel center">
+      <p>You have no orders yet.</p>
+      <a class="btn" href="{% url 'store' %}">Start Shopping</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

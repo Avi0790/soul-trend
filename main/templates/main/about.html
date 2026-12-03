@@ -1,0 +1,15 @@
+{% extends 'main/base.html' %}
+
+{% block title %}About{% endblock %}
+
+{% block content %}
+<div class="narrow panel">
+  <h1>About Soul Trend</h1>
+  <p>Soul Trend is an online clothing store for streetwear, sneakers and everyday basics, based in Kathmandu, Nepal.</p>
+  <p>Browse the shop, filter by category or search for something specific, and add what you like to your cart.
+     Create an account to check out, choose to pay on delivery or by card, and follow your orders under
+     <a href="{% url 'my_orders' %}">My Orders</a>.</p>
+  <p class="muted">This site is a portfolio project built with Django. No real orders are shipped, and card payments run in Stripe test mode.</p>
+  <a class="btn" href="{% url 'store' %}">Start Shopping</a>
+</div>
+{% endblock %}

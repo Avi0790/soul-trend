@@ -1,0 +1,22 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Payment{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:800px">
+  <div class="center" style="margin-bottom:1.5rem">
+    {% if order.status == 'paid' %}
+      <h1 style="color:var(--green)">Payment received</h1>
+      <p>Thank you! {{ order.get_payment_method_display }} confirmed your payment of {{ order.total|npr }}. We'll call {{ order.phone }} before delivery.</p>
+    {% else %}
+      <h1>Payment processing</h1>
+      <p>We haven't had confirmation from {{ order.get_payment_method_display }} yet. Check My Orders in a minute.</p>
+    {% endif %}
+  </div>
+  {% include 'store/_order.html' %}
+  <div class="center">
+    <a class="btn" href="{% url 'my_orders' %}">View My Orders</a>
+    <a class="btn btn-light" href="{% url 'store' %}">Keep Shopping</a>
+  </div>
+</div>
+{% endblock %}

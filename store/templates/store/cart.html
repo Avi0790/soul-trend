@@ -1,0 +1,61 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Cart{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:900px">
+  <h1>Your Cart</h1>
+
+  {% if cart_items %}
+    {% for item in cart_items %}
+      <div class="line">
+        {% if item.product.image %}
+          <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+        {% endif %}
+        <div class="grow">
+          <h3 style="margin:0 0 0.3rem"><a href="{% url 'product_detail' item.product.id %}">{{ item.product.name }}</a></h3>
+          {% if item.variant %}<p style="margin:0 0 0.2rem">{{ item.variant.label }}</p>{% endif %}
+          <p class="muted" style="margin:0">{{ item.product.price|npr }} each{% if item.limit <= 3 %} &middot; only {{ item.limit }} left{% endif %}</p>
+        </div>
+
+        <div class="qty">
+          <form method="POST" action="{% url 'decrease_quantity' item.key %}">
+            {% csrf_token %}
+            <button class="btn btn-light btn-small" aria-label="Decrease quantity of {{ item.product.name }}">&minus;</button>
+          </form>
+          <strong aria-label="Quantity">{{ item.quantity }}</strong>
+          <form method="POST" action="{% url 'increase_quantity' item.key %}">
+            {% csrf_token %}
+            <button class="btn btn-light btn-small" aria-label="Increase quantity of {{ item.product.name }}"{% if item.quantity >= item.limit %} disabled{% endif %}>+</button>
+          </form>
+        </div>
+
+        <strong style="width:110px;text-align:right">{{ item.subtotal|npr }}</strong>
+
+        <form method="POST" action="{% url 'remove_from_cart' item.key %}">
+          {% csrf_token %}
+          <button class="btn btn-light btn-small" aria-label="Remove {{ item.product.name }}">Remove</button>
+        </form>
+      </div>
+    {% endfor %}
+
+    <div class="summary">
+      <form method="POST" action="{% url 'clear_cart' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-light">Clear Cart</button>
+      </form>
+      <div style="display:flex;align-items:center;gap:1.5rem">
+        <span class="total">Items: {{ total|npr }}</span>
+        <a class="btn btn-green" href="{% url 'checkout' %}">Proceed to Checkout</a>
+      </div>
+    </div>
+
+    <p style="margin-top:2rem"><a href="{% url 'store' %}">&larr; Continue shopping</a></p>
+  {% else %}
+    <div class="panel center">
+      <p>Your cart is empty.</p>
+      <a class="btn" href="{% url 'store' %}">Browse the Shop</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

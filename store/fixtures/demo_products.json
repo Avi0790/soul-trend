@@ -1,0 +1,136 @@
+[
+{
+  "model": "store.category",
+  "pk": 1,
+  "fields": {
+    "name": "Shoes"
+  }
+},
+{
+  "model": "store.category",
+  "pk": 2,
+  "fields": {
+    "name": "Shorts"
+  }
+},
+{
+  "model": "store.category",
+  "pk": 3,
+  "fields": {
+    "name": "Gaming"
+  }
+},
+{
+  "model": "store.category",
+  "pk": 4,
+  "fields": {
+    "name": "T-shirt"
+  }
+},
+{
+  "model": "store.category",
+  "pk": 5,
+  "fields": {
+    "name": "👕 General Wear"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 6,
+  "fields": {
+    "category": null,
+    "name": "Hoodie",
+    "description": "Grey denim tear hoodie.",
+    "price": "199.99",
+    "image": "products/item_1.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 7,
+  "fields": {
+    "category": null,
+    "name": "T shirt",
+    "description": "White Pglang T-shirt unisex",
+    "price": "49.99",
+    "image": "products/T_2.jpg"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 8,
+  "fields": {
+    "category": null,
+    "name": "Jeans",
+    "description": "Light blue chrome hearts jeans for men",
+    "price": "99.99",
+    "image": "products/f1.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 9,
+  "fields": {
+    "category": 1,
+    "name": "Jordan 1",
+    "description": "Red and Black size9.5 jordan 1.",
+    "price": "199.99",
+    "image": "product_images/s1.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 10,
+  "fields": {
+    "category": 2,
+    "name": "Shorts",
+    "description": "Blac shorts greatfor summer",
+    "price": "29.99",
+    "image": "product_images/ss1.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 17,
+  "fields": {
+    "category": 3,
+    "name": "PS5",
+    "description": "Sony playstation 5 with dual controller",
+    "price": "499.99",
+    "image": "product_images/sss8.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 18,
+  "fields": {
+    "category": 4,
+    "name": "T-shirt",
+    "description": "White T-shirt, Kdot merch  available in small medium and large",
+    "price": "35.99",
+    "image": "product_images/Kdot.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 19,
+  "fields": {
+    "category": 1,
+    "name": "Shoes",
+    "description": "Lightweight shoes, good for running",
+    "price": "69.99",
+    "image": "product_images/shoes.webp"
+  }
+},
+{
+  "model": "store.product",
+  "pk": 20,
+  "fields": {
+    "category": null,
+    "name": "Gaming Chair",
+    "description": "Black and white gaming chair.",
+    "price": "85.99",
+    "image": "product_images/GCCC.webp"
+  }
+}
+]

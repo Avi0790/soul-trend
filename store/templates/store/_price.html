@@ -1,0 +1,9 @@
+<p class="price-row{% if big %} big{% endif %}">
+  {% if product.on_sale %}
+    <span class="price sale-price">{{ product.price|npr }}</span>
+    <s class="was-price"><span class="visually-hidden">Was </span>{{ product.compare_at_price|npr }}</s>
+    <span class="off-badge">{{ product.discount_percent }}% OFF</span>
+  {% else %}
+    <span class="price">{{ product.price|npr }}</span>
+  {% endif %}
+</p>

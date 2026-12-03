@@ -1,0 +1,63 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="hero">
+    <h1>Welcome to Soul Trend</h1>
+    <p>Find your style. Express your soul. Shop fashion that speaks for you.</p>
+    <a class="btn btn-gold" href="{% url 'store' %}">Shop All Products</a>
+  </div>
+
+  {% if promotion %}
+    <div class="sale-banner">
+      <div>
+        <h2>{{ promotion.title }}</h2>
+        {% if promotion.subtitle %}<p>{{ promotion.subtitle }}</p>{% endif %}
+      </div>
+      <a class="btn" href="{% url 'sale' %}">Shop the sale</a>
+    </div>
+  {% endif %}
+
+  <section>
+    <h2 class="center">New Arrivals</h2>
+    <div class="grid">
+      {% for product in products %}
+        {% include 'store/_product_card.html' %}
+      {% empty %}
+        <p class="center muted">No products yet. Add some in the admin panel.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if categories %}
+  <section class="center">
+    <h2>Shop by Category</h2>
+    <div class="filters" style="justify-content:center">
+      {% for category in categories %}
+        <a class="chip" href="{% url 'store' %}?category={{ category.id }}">{{ category.name }}</a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2 class="center">Why Shop With Soul Trend?</h2>
+    <div class="features">
+      <div>
+        <h3>Your Style</h3>
+        <p class="muted">Streetwear, sneakers and everyday basics picked to fit how you actually dress.</p>
+      </div>
+      <div>
+        <h3>Pay Your Way</h3>
+        <p class="muted">Pay on delivery, or pay securely by card at checkout.</p>
+      </div>
+      <div>
+        <h3>Track Your Orders</h3>
+        <p class="muted">Every order is saved to your account, so you can check its status any time.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

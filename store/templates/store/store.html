@@ -1,0 +1,33 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Shop{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1>Shop</h1>
+
+  <div class="filters">
+    <a class="chip {% if not active_category %}active{% endif %}" href="{% url 'store' %}{% if query %}?q={{ query|urlencode }}{% endif %}">All</a>
+    {% for category in categories %}
+      <a class="chip {% if active_category == category.id %}active{% endif %}"
+         href="?category={{ category.id }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ category.name }}</a>
+    {% endfor %}
+
+    <form class="search" method="GET" action="{% url 'store' %}">
+      {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+      <input type="search" name="q" value="{{ query }}" placeholder="Search products" aria-label="Search products">
+      <button class="btn btn-small" type="submit">Search</button>
+    </form>
+  </div>
+
+  <p class="muted">{{ products|length }} product{{ products|length|pluralize }}{% if query %} matching "{{ query }}"{% endif %}</p>
+
+  <div class="grid">
+    {% for product in products %}
+      {% include 'store/_product_card.html' %}
+    {% empty %}
+      <p class="muted">No products found. <a href="{% url 'store' %}">See all products</a></p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'main/base.html' %}
+{% load sale_tags %}
+
+{% block title %}{% if promotion %}{{ promotion.title }}{% else %}Sale{% endif %}{% endblock %}
+
+{% block content %}
+<div class="sale-page">
+  <header class="sale-head">
+    <a class="back-link" href="{% url 'store' %}">&larr; Shop</a>
+    <h1>{% if promotion %}{{ promotion.title }}{% else %}Sale{% endif %}</h1>
+    {% if promotion.subtitle %}
+      <p class="sale-sub">{{ promotion.subtitle }}</p>
+    {% elif best_discount %}
+      <p class="sale-sub">Up to {{ best_discount }}% off</p>
+    {% endif %}
+    {% if promotion.fine_print %}<p class="fine-print">*{{ promotion.fine_print }}</p>{% endif %}
+    {% if promotion.ends_at %}
+      <p class="countdown" data-ends="{{ promotion.ends_at|date:'c' }}">Ends {{ promotion.ends_at|date:"M j, g:i A" }}</p>
+    {% endif %}
+  </header>
+
+  {% if tiles %}
+  <nav class="tiles" aria-label="Shop the sale by category">
+    <a class="tile {% if not active_category %}active{% endif %}" href="{% query_with 'category' '' %}">
+      {% if all_deals_image %}<img src="{{ all_deals_image.url }}" alt="">{% else %}<span class="tile-img"></span>{% endif %}
+      <span class="tile-label">All deals</span>
+    </a>
+    {% for tile in tiles %}
+      <a class="tile {% if active_category == tile.category.id %}active{% endif %}" href="{% query_with 'category' tile.category.id %}">
+        {% if tile.image %}<img src="{{ tile.image.url }}" alt="">{% else %}<span class="tile-img"></span>{% endif %}
+        <span class="tile-label">{{ tile.category.name }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  <div class="sale-toolbar">
+    <button type="button" class="btn btn-small filter-toggle" aria-controls="sale-filters" aria-expanded="true">Hide filters</button>
+    {% if filters_on %}<a class="clear-link" href="{% url 'sale' %}{% if active_sort != 'featured' %}?sort={{ active_sort }}{% endif %}">Clear filters</a>{% endif %}
+    <span class="result-count">{{ products|length }} result{{ products|length|pluralize }}</span>
+  </div>
+
+  <div class="sale-layout">
+    <aside id="sale-filters" class="sale-filters">
+      <div class="filter-group">
+        <h2>Sort by</h2>
+        {% for key, label in sorts %}
+          <a class="radio-link {% if active_sort == key %}checked{% endif %}" href="{% query_with 'sort' key %}"{% if active_sort == key %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+      <div class="filter-group">
+        <h2>Price</h2>
+        {% for key, label in price_ranges %}
+          <a class="radio-link {% if active_price == key %}checked{% endif %}" href="{% if active_price == key %}{% query_with 'price' '' %}{% else %}{% query_with 'price' key %}{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <div class="filter-group">
+        <h2>Discount</h2>
+        {% for step in discount_steps %}
+          <a class="radio-link {% if active_off == step %}checked{% endif %}" href="{% if active_off == step %}{% query_with 'off' '' %}{% else %}{% query_with 'off' step %}{% endif %}">{{ step }}% off or more</a>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <div class="sale-grid">
+      {% for product in products %}
+        {% include 'store/_product_card.html' %}
+      {% empty %}
+        <div class="empty-sale">
+          {% if deal_total %}
+            <p>Nothing matches those filters.</p>
+            <a class="btn btn-small" href="{% url 'sale' %}">See all {{ deal_total }} deal{{ deal_total|pluralize }}</a>
+          {% else %}
+            <p>No deals right now. Check back soon.</p>
+            <a class="btn btn-small" href="{% url 'store' %}">Shop everything</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var button = document.querySelector('.filter-toggle');
+    var layout = document.querySelector('.sale-layout');
+    if (button && layout) {
+      if (window.matchMedia('(max-width: 760px)').matches) toggle();
+      button.addEventListener('click', toggle);
+    }
+    function toggle() {
+      var hidden = layout.classList.toggle('filters-hidden');
+      button.textContent = hidden ? 'Show filters' : 'Hide filters';
+      button.setAttribute('aria-expanded', String(!hidden));
+    }
+
+    var clock = document.querySelector('.countdown[data-ends]');
+    if (!clock) return;
+    var ends = new Date(clock.getAttribute('data-ends')).getTime();
+    function pad(n) { return n < 10 ? '0' + n : n; }
+    function tick() {
+      var left = Math.max(0, Math.floor((ends - Date.now()) / 1000));
+      if (!left) { clock.textContent = 'This sale has ended'; return; }
+      var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
+          m = Math.floor(left % 3600 / 60), s = left % 60;
+      clock.textContent = 'Ends in ' + (d ? d + 'd ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+      setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+{% endblock %}

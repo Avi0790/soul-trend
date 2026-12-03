@@ -1,0 +1,135 @@
+"""Khalti and eSewa online payments.
+
+Both work the same way from the shop's side:
+1. We send the customer to the wallet's payment page.
+2. The wallet sends them back to our return URL.
+3. We ask the wallet's server directly whether the payment really went through.
+   Nothing in the return URL is trusted on its own, since a customer could edit it.
+
+Docs: https://docs.khalti.com/khalti-epayment/  and  https://developer.esewa.com.np/pages/Epay-V2
+"""
+import base64
+import hashlib
+import hmac
+import json
+from decimal import Decimal
+
+import requests
+from django.conf import settings
+
+TIMEOUT = 15
+
+
+class PaymentError(Exception):
+    """The wallet couldn't be reached or rejected the request."""
+
+
+def khalti_enabled():
+    return bool(settings.KHALTI_SECRET_KEY)
+
+
+def esewa_enabled():
+    return bool(settings.ESEWA_SECRET_KEY)
+
+
+def paisa(amount):
+    return int((Decimal(amount) * 100).quantize(Decimal("1")))
+
+
+def plain_amount(amount):
+    """eSewa compares amounts as text, so send 1500 rather than 1500.00."""
+    amount = Decimal(amount).quantize(Decimal("0.01"))
+    return str(amount.to_integral()) if amount == amount.to_integral() else str(amount)
+
+
+# Khalti
+
+def _khalti_post(path, payload):
+    try:
+        response = requests.post(
+            settings.KHALTI_API_URL.rstrip("/") + "/" + path,
+            json=payload,
+            headers={"Authorization": f"Key {settings.KHALTI_SECRET_KEY}"},
+            timeout=TIMEOUT,
+        )
+    except requests.RequestException as exc:
+        raise PaymentError("Khalti could not be reached. Please try again.") from exc
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+    return response.status_code, data
+
+
+def khalti_start(order, purchase_order_id, return_url, website_url):
+    """Create a Khalti payment and return (pidx, payment_url)."""
+    status, data = _khalti_post("epayment/initiate/", {
+        "return_url": return_url,
+        "website_url": website_url,
+        "amount": paisa(order.total),
+        "purchase_order_id": purchase_order_id,
+        "purchase_order_name": f"Soul Trend order #{order.id}",
+        "customer_info": {"name": order.full_name, "phone": order.phone[-10:]},
+    })
+    if status != 200 or "pidx" not in data:
+        raise PaymentError("Khalti didn't accept the payment request. Please try again or choose another way to pay.")
+    return data["pidx"], data["payment_url"]
+
+
+def khalti_check(pidx):
+    """Return (status, transaction_id, total_paisa) straight from Khalti."""
+    _, data = _khalti_post("epayment/lookup/", {"pidx": pidx})
+    return data.get("status", ""), data.get("transaction_id") or "", data.get("total_amount")
+
+
+# eSewa
+
+def esewa_signature(fields, names):
+    message = ",".join(f"{name}={fields[name]}" for name in names)
+    digest = hmac.new(settings.ESEWA_SECRET_KEY.encode(), message.encode(), hashlib.sha256).digest()
+    return base64.b64encode(digest).decode()
+
+
+def esewa_form(order, success_url, failure_url):
+    """Fields for the auto-submitting form that sends the customer to eSewa."""
+    fields = {
+        "amount": plain_amount(order.items_total),
+        "tax_amount": "0",
+        "product_service_charge": "0",
+        "product_delivery_charge": plain_amount(order.delivery_fee),
+        "total_amount": plain_amount(order.total),
+        "transaction_uuid": order.payment_reference,
+        "product_code": settings.ESEWA_PRODUCT_CODE,
+        "success_url": success_url,
+        "failure_url": failure_url,
+        "signed_field_names": "total_amount,transaction_uuid,product_code",
+    }
+    fields["signature"] = esewa_signature(fields, fields["signed_field_names"].split(","))
+    return settings.ESEWA_FORM_URL, fields
+
+
+def esewa_read_return(data_param):
+    """Decode the `data` eSewa sends back and check its signature. Returns the dict or None."""
+    try:
+        payload = json.loads(base64.b64decode(data_param))
+        names = payload["signed_field_names"].split(",")
+        expected = esewa_signature(payload, names)
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not hmac.compare_digest(expected, str(payload.get("signature", ""))):
+        return None
+    return payload
+
+
+def esewa_check(order):
+    """Ask eSewa for the real status of this order's payment. Returns (status, ref_id)."""
+    try:
+        response = requests.get(settings.ESEWA_STATUS_URL, params={
+            "product_code": settings.ESEWA_PRODUCT_CODE,
+            "total_amount": plain_amount(order.total),
+            "transaction_uuid": order.payment_reference,
+        }, timeout=TIMEOUT)
+        data = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise PaymentError("eSewa could not be reached to confirm the payment.") from exc
+    return data.get("status", ""), data.get("ref_id") or ""

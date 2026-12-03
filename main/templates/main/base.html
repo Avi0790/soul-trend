@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Soul Trend{% endblock %} | Soul Trend</title>
+  <link rel="icon" href="{% static 'images/logo.png' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+  {% if promotion and promotion.announcement_list %}
+    <div class="announce" role="region" aria-label="Store announcements">
+      {% for line in promotion.announcement_list %}
+        <p class="announce-item{% if forloop.first %} shown{% endif %}">{{ line }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <nav class="site-nav">
+    <a class="brand" href="{% url 'home' %}">
+      <img src="{% static 'images/logo.png' %}" alt="Soul Trend logo">
+      <span>Soul Trend</span>
+    </a>
+
+    <div class="nav-links">
+      <a href="{% url 'home' %}">Home</a>
+      <a href="{% url 'store' %}">Shop</a>
+      <a class="nav-sale" href="{% url 'sale' %}">{% if promotion %}{{ promotion.title }}{% else %}Sale{% endif %}</a>
+      <a href="{% url 'about' %}">About</a>
+      <a href="{% url 'view_cart' %}">Cart<span class="cart-badge">{{ cart_count }}</span></a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'my_orders' %}">My Orders</a>
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        <span class="welcome">Hi, {{ user.username }}</span>
+        <form method="POST" action="{% url 'logout' %}" style="margin:0">
+          {% csrf_token %}
+          <button type="submit" class="link-button">Logout</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Login</a>
+        <a href="{% url 'register' %}">Register</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}
+        <li class="{{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h2>Soul Trend</h2>
+        <p>Kathmandu, Nepal</p>
+        <p>+977 9703723253</p>
+        <p>customercare@example.com</p>
+      </div>
+
+      <div>
+        <h4>Quick Links</h4>
+        <ul>
+          <li><a href="{% url 'about' %}">About Us</a></li>
+          <li><a href="{% url 'my_orders' %}">My Orders</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="{% url 'store' %}">All Products</a></li>
+          <li><a href="{% url 'view_cart' %}">Cart</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      &copy; {% now "Y" %} Soul Trend. A portfolio project built with Django.
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var items = document.querySelectorAll('.announce-item');
+      if (items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var i = 0;
+      setInterval(function () {
+        items[i].classList.remove('shown');
+        i = (i + 1) % items.length;
+        items[i].classList.add('shown');
+      }, 4500);
+    })();
+  </script>
+</body>
+</html>

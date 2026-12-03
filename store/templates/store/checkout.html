@@ -1,0 +1,89 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1000px">
+  <h1>Checkout</h1>
+
+  <form method="POST" class="checkout-grid" novalidate>
+    {% csrf_token %}
+    <div class="panel">
+      <h2 style="margin-top:0">Delivery details</h2>
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {% if field.name != 'delivery_zone' %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+        {% endif %}
+      {% endfor %}
+
+      <fieldset class="choice-list">
+        <legend>Delivery</legend>
+        {% for zone in zones %}
+          <label class="choice">
+            <input type="radio" name="delivery_zone" value="{{ zone.pk }}" data-fee="{{ zone.fee }}"
+                   {% if form.delivery_zone.value|stringformat:"s" == zone.pk|stringformat:"s" %}checked{% endif %}>
+            <span><strong>{{ zone.name }}</strong>{% if zone.estimate %}<br><span class="muted">{{ zone.estimate }}</span>{% endif %}</span>
+            <span class="choice-price">{{ zone.fee|npr }}</span>
+          </label>
+        {% endfor %}
+        {{ form.delivery_zone.errors }}
+      </fieldset>
+
+      <fieldset class="choice-list">
+        <legend>Payment</legend>
+        {% for value, label in payment_options %}
+          <label class="choice">
+            <input type="radio" name="payment" value="{{ value }}"{% if value == chosen_payment %} checked{% endif %}>
+            <span><strong>{{ label }}</strong><br>
+              <span class="muted">
+                {% if value == 'cod' %}Pay cash when your order arrives{% elif value == 'khalti' %}Khalti wallet, mobile banking, connectIPS or card{% else %}Pay from your eSewa wallet{% endif %}
+              </span>
+            </span>
+          </label>
+        {% endfor %}
+      </fieldset>
+    </div>
+
+    <div class="panel summary-panel">
+      <h2 style="margin-top:0">Order summary</h2>
+      <ul class="order-items">
+        {% for item in cart_items %}
+          <li><span>{{ item.quantity }} &times; {{ item.product.name }}{% if item.variant %} <span class="muted">({{ item.variant.label }})</span>{% endif %}</span><span>{{ item.subtotal|npr }}</span></li>
+        {% endfor %}
+        <li><span>Delivery</span><span data-delivery>&mdash;</span></li>
+      </ul>
+      <p class="total" style="text-align:right">Total: <span data-total data-items="{{ items_total }}">{{ items_total|npr }}</span></p>
+      <button type="submit" class="btn btn-green btn-block">Place order</button>
+      <p class="muted" style="font-size:0.85rem;margin-bottom:0">Khalti and eSewa take you to their own page to pay, then bring you back here.</p>
+      <p style="margin-bottom:0"><a href="{% url 'view_cart' %}">&larr; Edit cart</a></p>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    var totalEl = document.querySelector('[data-total]');
+    var feeEl = document.querySelector('[data-delivery]');
+    var items = parseFloat(totalEl.dataset.items);
+    function rupees(n) {
+      var fixed = n.toFixed(2).split('.'), whole = fixed[0], paisa = fixed[1];
+      var last = whole.slice(-3), rest = whole.slice(0, -3);
+      if (rest) last = ',' + last;
+      return 'Rs. ' + rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + last + (paisa === '00' ? '' : '.' + paisa);
+    }
+    function update() {
+      var zone = document.querySelector('input[name="delivery_zone"]:checked');
+      var fee = zone ? parseFloat(zone.dataset.fee) : 0;
+      feeEl.textContent = zone ? rupees(fee) : '\u2014';
+      totalEl.textContent = rupees(items + fee);
+    }
+    document.querySelectorAll('input[name="delivery_zone"]').forEach(function (r) { r.addEventListener('change', update); });
+    update();
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+<div class="order">
+  <div class="order-head">
+    <h2 style="margin:0">Order #{{ order.id }}</h2>
+    <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span>
+  </div>
+  <p class="muted" style="margin:0.4rem 0 0">
+    Placed {{ order.created_at|date:"F j, Y, g:i a" }} &middot; {{ order.get_payment_method_display }}
+  </p>
+  <p style="margin:0.6rem 0 0">Deliver to <strong>{{ order.full_name }}</strong>, {{ order.full_address }} ({{ order.phone }})</p>
+  {% if order.tracking_note %}<p class="tracking">Delivery: {{ order.tracking_note }}</p>{% endif %}
+
+  <ul class="order-items">
+    {% for item in order.items.all %}
+      <li>
+        <span>{{ item.quantity }} &times; {% if item.product %}<a href="{% url 'product_detail' item.product.id %}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}{% if item.option %} <span class="muted">({{ item.option }})</span>{% endif %}</span>
+        <span>{{ item.subtotal|npr }}</span>
+      </li>
+    {% endfor %}
+    {% if order.delivery_fee %}
+      <li><span>Delivery{% if order.delivery_zone %} ({{ order.delivery_zone.name }}){% endif %}</span><span>{{ order.delivery_fee|npr }}</span></li>
+    {% endif %}
+  </ul>
+
+  <div class="order-head">
+    <span class="total">Total: {{ order.total|npr }}</span>
+    {% if order.status == 'awaiting_payment' %}
+      <a class="btn btn-small" href="{% url 'pay_order' order.id %}">Pay with {{ order.get_payment_method_display }}</a>
+    {% endif %}
+    {% if show_cancel and order.can_cancel %}
+      <form method="POST" action="{% url 'cancel_order' order.id %}" onsubmit="return confirm('Cancel order #{{ order.id }}?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-small">Cancel Order</button>
+      </form>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,24 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Order Placed{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:800px">
+  <div class="center" style="margin-bottom:1.5rem">
+    {% if order.status == 'awaiting_payment' %}
+      <h1>Payment not finished</h1>
+      <p>Your order is saved and held for {{ order.PAYMENT_WINDOW_MINUTES }} minutes. Pay below to confirm it.</p>
+    {% elif order.status == 'cancelled' %}
+      <h1>Order cancelled</h1>
+    {% else %}
+      <h1 style="color:var(--green)">Thank you, {{ order.full_name }}!</h1>
+      <p>Your order has been placed.{% if order.payment_method == 'cod' %} Please keep {{ order.total|npr }} ready in cash when it is delivered.{% endif %} We'll call {{ order.phone }} before delivery.</p>
+    {% endif %}
+  </div>
+  {% include 'store/_order.html' %}
+  <div class="center">
+    <a class="btn" href="{% url 'my_orders' %}">View My Orders</a>
+    <a class="btn btn-light" href="{% url 'store' %}">Keep Shopping</a>
+  </div>
+</div>
+{% endblock %}
