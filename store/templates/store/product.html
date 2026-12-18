@@ -5,10 +5,12 @@
 {% block description %}{{ product.description|truncatechars:150 }}{% endblock %}
 {% block scripts %}<script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
 
+{% block main_class %}flush{% endblock %}
+
 {% block content %}
-<div class="wrap">
-  <p><a href="{% url 'store' %}{% if product.category %}?category={{ product.category.id }}{% endif %}">Back to {% if product.category %}{{ product.category.name }}{% else %}shop{% endif %}</a></p>
+<div class="product-page">
   <div class="detail">
+    <p class="crumb"><a href="{% url 'store' %}{% if product.category %}?category={{ product.category.id }}{% endif %}">Back to {% if product.category %}{{ product.category.name }}{% else %}shop{% endif %}</a></p>
     <div class="picture">
       {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" width="900" height="1080" data-picture>{% endif %}
     </div>
@@ -61,8 +63,8 @@
   </div>
 
   {% if related %}
-  <section class="section">
-    <div class="section-head"><h2>More in {{ product.category.name }}</h2></div>
+  <section class="block">
+    <div class="block-head"><h2>More in {{ product.category.name }}</h2></div>
     <div class="grid">{% for product in related %}{% include 'store/_product_card.html' %}{% endfor %}</div>
   </section>
   {% endif %}

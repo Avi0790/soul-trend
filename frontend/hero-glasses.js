@@ -2,7 +2,7 @@
 // and the picture stays if WebGL is missing. Nothing animates in a loop: it only draws when something changes.
 import { MathUtils } from 'three';
 import { makeGlasses } from './glasses.js';
-import { makeStage } from './stage.js';
+import { frame as fit, makeStage } from './stage.js';
 
 const box = document.querySelector('[data-glasses]');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,9 +40,7 @@ function start() {
     if (!width || !height) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.fov = camera.aspect < 1.25 ? MathUtils.clamp(32 / camera.aspect, 26, 46) : 26;
-    camera.updateProjectionMatrix();
+    fit(camera, width / height);
     redraw();
   }
 

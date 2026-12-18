@@ -1,7 +1,7 @@
 from django.conf import settings
 
 from . import cart
-from .models import Promotion
+from .models import Category, Promotion
 
 
 def cart_count(request):
@@ -12,6 +12,11 @@ def cart_count(request):
 def promotion(request):
     """The running sale (if any), for the announcement bar and the Sale link."""
     return {"promotion": Promotion.current()}
+
+
+def nav_categories(request):
+    """Categories that have products, for the menu. Only queried when a page shows the menu."""
+    return {"nav_categories": Category.objects.filter(product__isnull=False).distinct()}
 
 
 def store_details(request):

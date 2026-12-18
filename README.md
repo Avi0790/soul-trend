@@ -6,7 +6,7 @@ An online store for clothing and sunglasses, built with Django for customers in 
 add items to a cart, and check out with cash on delivery, Khalti, or eSewa. Prices are in Nepali rupees, stock is
 tracked per size, and staff run products, stock, delivery fees, sales and orders from the Django admin.
 
-![The home page: 3D sunglasses on a marigold background](docs/home.webp)
+![The home page: 3D sunglasses filling the screen on a marigold background](docs/home.webp)
 
 **Tools:** Python · Django 5.2 · PostgreSQL / SQLite · Khalti ePayment API · eSewa ePay v2 · Three.js · WhiteNoise · Gunicorn · HTML/CSS
 
@@ -67,7 +67,7 @@ To try wallet payments in the sandboxes (no real money):
 python manage.py test
 ```
 
-62 tests cover the catalog, cart and stock rules (including stock running out mid-checkout), Nepali phone
+65 tests cover the catalog, cart and stock rules (including stock running out mid-checkout), Nepali phone
 numbers and rupee formatting, delivery fees, users only seeing and cancelling their own orders, sales, and the
 Khalti and eSewa flows (with the wallets mocked, so no keys or network are needed), including forged and
 underpaid returns.

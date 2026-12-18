@@ -11,7 +11,7 @@
     <form method="POST" action="{% url 'add_to_cart' product.id %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" class="btn quiet small-btn full" aria-label="Add {{ product.name }} to cart">Add to cart</button>
+      <button type="submit" class="text-link" aria-label="Add {{ product.name }} to cart">Add to cart</button>
     </form>
   {% endif %}
 </article>
