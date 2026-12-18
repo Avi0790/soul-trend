@@ -5,9 +5,9 @@
 {% block content %}
 <div class="container">
   <div class="hero">
-    <h1>Welcome to Soul Trend</h1>
-    <p>Find your style. Express your soul. Shop fashion that speaks for you.</p>
-    <a class="btn btn-gold" href="{% url 'store' %}">Shop All Products</a>
+    <h1>Clothing and sunglasses, delivered across Nepal</h1>
+    <p>Pick your size, then pay cash on delivery or with Khalti or eSewa.</p>
+    <a class="btn btn-gold" href="{% url 'store' %}">Shop all products</a>
   </div>
 
   {% if promotion %}
@@ -21,7 +21,7 @@
   {% endif %}
 
   <section>
-    <h2 class="center">New Arrivals</h2>
+    <h2 class="center">New arrivals</h2>
     <div class="grid">
       {% for product in products %}
         {% include 'store/_product_card.html' %}
@@ -33,7 +33,7 @@
 
   {% if categories %}
   <section class="center">
-    <h2>Shop by Category</h2>
+    <h2>Shop by category</h2>
     <div class="filters" style="justify-content:center">
       {% for category in categories %}
         <a class="chip" href="{% url 'store' %}?category={{ category.id }}">{{ category.name }}</a>
@@ -43,18 +43,18 @@
   {% endif %}
 
   <section>
-    <h2 class="center">Why Shop With Soul Trend?</h2>
+    <h2 class="center">How it works</h2>
     <div class="features">
       <div>
-        <h3>Your Style</h3>
-        <p class="muted">Streetwear, sneakers and everyday basics picked to fit how you actually dress.</p>
+        <h3>Your size, in stock</h3>
+        <p class="muted">Stock is tracked for every size, so what you can add to the cart is what we have.</p>
       </div>
       <div>
-        <h3>Pay Your Way</h3>
-        <p class="muted">Pay on delivery, or pay securely by card at checkout.</p>
+        <h3>Pay your way</h3>
+        <p class="muted">Cash on delivery, Khalti or eSewa.</p>
       </div>
       <div>
-        <h3>Track Your Orders</h3>
+        <h3>Track your orders</h3>
         <p class="muted">Every order is saved to your account, so you can check its status any time.</p>
       </div>
     </div>
