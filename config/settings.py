@@ -109,7 +109,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 
-# Stripe test keys go in .env (see .env.example). Without them, card payment is hidden.
 # Online payments (Nepal). Leave a secret key empty to hide that option at checkout.
 # The defaults point at the sandboxes; set the live URLs and keys when you go live.
 KHALTI_SECRET_KEY = os.getenv('KHALTI_SECRET_KEY', '')

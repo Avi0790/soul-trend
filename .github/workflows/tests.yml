@@ -1,0 +1,29 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Models and migrations agree
+        run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test
+      - name: Demo catalog loads into a new database
+        run: |
+          python manage.py migrate -v 0
+          python manage.py loaddata demo_products
+          python manage.py start_demo_sale
+      - name: Production settings check
+        env:
+          DEBUG: "False"
+          DJANGO_SECRET_KEY: ci-only-not-a-real-key-0123456789-abcdefghijklmnopqrstuvwxyz
+        run: |
+          python manage.py collectstatic --no-input -v 0
+          python manage.py check --deploy
