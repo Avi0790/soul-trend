@@ -1,11 +1,11 @@
 {% extends 'main/base.html' %}
 
-{% block title %}Payment Not Completed{% endblock %}
+{% block title %}Payment not completed{% endblock %}
 
 {% block content %}
-<div class="narrow panel center">
+<div class="wrap narrow stack">
   <h1>Payment not completed</h1>
   <p>You weren't charged{% if order.status == 'cancelled' %}, and order #{{ order.id }} was cancelled{% endif %}. Your cart is still saved, so you can try again or choose cash on delivery.</p>
-  <a class="btn" href="{% url 'checkout' %}">Back to Checkout</a>
+  <p><a class="btn" href="{% url 'checkout' %}">Back to checkout</a></p>
 </div>
 {% endblock %}

@@ -6,11 +6,12 @@ from django.db import transaction
 from django.db.models import DecimalField, ExpressionWrapper, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import cart, payments
 from .forms import CheckoutForm
-from .models import Category, Order, OrderItem, Product, ProductVariant
+from .models import Category, DeliveryZone, Order, OrderItem, Product, ProductVariant
 
 
 # Catalog
@@ -58,12 +59,12 @@ def sale(request):
     )
     all_deals = list(deals)
 
-    # One tile per category that has deals, using the first deal's photo
+    # One link per category that has deals
     tiles, seen = [], set()
     for product in all_deals:
         if product.category_id and product.category_id not in seen:
             seen.add(product.category_id)
-            tiles.append({"category": product.category, "image": product.image})
+            tiles.append({"category": product.category})
 
     category_id = request.GET.get("category", "")
     price_range = request.GET.get("price", "")
@@ -89,7 +90,6 @@ def sale(request):
     return render(request, "store/sale.html", {
         "products": deals,
         "tiles": tiles,
-        "all_deals_image": next((p.image for p in all_deals if p.image), None),
         "deal_total": len(all_deals),
         "best_discount": best,
         "sorts": [(key, label) for key, (label, _) in SALE_SORTS.items()],
@@ -113,7 +113,7 @@ def product_detail(request, product_id):
     first_in_stock = next((v for v in options if v.stock > 0), None)
     return render(request, "store/product.html", {
         "product": product, "related": related, "options": options,
-        "selected_option": first_in_stock, "max_quantity": cart.limit_for(product) if not options else cart.MAX_QUANTITY,
+        "selected_option": first_in_stock, "zones": DeliveryZone.objects.filter(is_active=True), "max_quantity": cart.limit_for(product) if not options else cart.MAX_QUANTITY,
     })
 
 
@@ -254,9 +254,10 @@ def _payment_options():
     return options
 
 
+@never_cache
 @login_required
 def checkout(request):
-    Order.release_unpaid()
+    Order.release_unpaid(limit=3)
     lines, items_total, notes = cart.items(request.session)
     for note in notes:
         messages.info(request, note)
@@ -273,6 +274,8 @@ def checkout(request):
     if request.method == "POST" and form.is_valid():
         if chosen not in dict(options):
             messages.error(request, "Choose a way to pay.")
+        elif not Order.has_room(request.user):
+            messages.error(request, f"You have {Order.MAX_OPEN} open orders. Cancel one or wait for a delivery before placing another.")
         else:
             try:
                 order = _create_order(request, form, lines, chosen)
@@ -292,12 +295,23 @@ def checkout(request):
     })
 
 
+@never_cache
 @login_required
 def pay_order(request, order_id):
     """Send the customer to Khalti or eSewa for an order that is waiting for payment."""
     order = get_object_or_404(Order, id=order_id, user=request.user)
     if order.status != Order.AWAITING_PAYMENT or order.payment_method not in Order.ONLINE:
         return redirect("order_confirmation", order_id=order.id)
+
+    if order.payment_reference:
+        # They may have already paid in another tab
+        try:
+            if payments.settle(order) == payments.PAID:
+                cart.clear(request.session)
+                return redirect("payment_done", order_id=order.id)
+        except payments.PaymentError as exc:
+            messages.error(request, str(exc))
+            return redirect("order_confirmation", order_id=order.id)
 
     reference = f"ST-{order.id}-{secrets.token_hex(4)}"
     try:
@@ -328,21 +342,21 @@ def pay_order(request, order_id):
         return redirect("order_confirmation", order_id=order.id)
 
 
-def _mark_paid(request, order, transaction_id):
-    with transaction.atomic():
-        locked = Order.objects.select_for_update().get(pk=order.pk)
-        if locked.status == Order.AWAITING_PAYMENT:
-            locked.status = Order.PAID
-            locked.payment_transaction_id = transaction_id
-            locked.save(update_fields=["status", "payment_transaction_id"])
-        elif locked.status == Order.CANCELLED:
-            # Paid after the hold ran out: keep the money, flag it for the shop to sort out.
+def _after_payment(request, order):
+    """Where to send the customer once the wallet has answered. Raises PaymentError if it can't be reached."""
+    state = payments.settle(order)
+    if state == payments.PAID:
+        cart.clear(request.session)
+        if order.status == Order.CANCELLED:
             messages.warning(request, "Your payment arrived after the order expired. We'll contact you about it.")
-            locked.payment_transaction_id = transaction_id
-            locked.save(update_fields=["payment_transaction_id"])
-    cart.clear(request.session)
+        return redirect("payment_done", order_id=order.id)
+    if state == payments.PENDING:
+        messages.info(request, f"{order.get_payment_method_display()} hasn't confirmed this payment yet. We'll update the order when it does.")
+        return redirect("order_confirmation", order_id=order.id)
+    return None
 
 
+@never_cache
 @login_required
 def khalti_return(request):
     pidx = request.GET.get("pidx", "")
@@ -351,20 +365,13 @@ def khalti_return(request):
         messages.error(request, "We couldn't find that payment.")
         return redirect("my_orders")
     try:
-        status, transaction_id, paid_paisa = payments.khalti_check(pidx)
+        return _after_payment(request, order) or redirect("payment_failed", order_id=order.id)
     except payments.PaymentError as exc:
         messages.error(request, str(exc))
         return redirect("order_confirmation", order_id=order.id)
 
-    if status == "Completed" and paid_paisa == payments.paisa(order.total):
-        _mark_paid(request, order, transaction_id)
-        return redirect("payment_done", order_id=order.id)
-    if status in ("User canceled", "Expired"):
-        return redirect("payment_failed", order_id=order.id)
-    messages.info(request, "Khalti hasn't confirmed this payment yet. We'll update the order when it does.")
-    return redirect("order_confirmation", order_id=order.id)
 
-
+@never_cache
 @login_required
 def esewa_return(request):
     payload = payments.esewa_read_return(request.GET.get("data", ""))
@@ -377,41 +384,48 @@ def esewa_return(request):
         messages.error(request, "We couldn't confirm that eSewa payment.")
         return redirect("my_orders")
     try:
-        status, ref_id = payments.esewa_check(order)
+        return _after_payment(request, order) or redirect("payment_failed", order_id=order.id)
     except payments.PaymentError as exc:
         messages.error(request, str(exc))
         return redirect("order_confirmation", order_id=order.id)
-    if status == "COMPLETE":
-        _mark_paid(request, order, ref_id or payload.get("transaction_code", ""))
-        return redirect("payment_done", order_id=order.id)
-    messages.info(request, "eSewa hasn't confirmed this payment yet. We'll update the order when it does.")
-    return redirect("order_confirmation", order_id=order.id)
 
 
+@never_cache
 @login_required
 def payment_done(request, order_id):
     order = get_object_or_404(Order.objects.prefetch_related("items"), id=order_id, user=request.user)
     return render(request, "store/success.html", {"order": order})
 
 
+@never_cache
 @login_required
 def payment_failed(request, order_id):
     """The customer cancelled or the wallet declined. Give the stock back; the cart is still there."""
     order = get_object_or_404(Order, id=order_id, user=request.user)
     if order.status == Order.AWAITING_PAYMENT:
+        # Anyone can open this address, so check with the wallet before giving up the order
+        try:
+            response = _after_payment(request, order)
+        except payments.PaymentError as exc:
+            messages.error(request, str(exc))
+            response = redirect("order_confirmation", order_id=order.id)
+        if response:
+            return response
         order.cancel()
     return render(request, "store/cancel.html", {"order": order})
 
 
+@never_cache
 @login_required
 def order_confirmation(request, order_id):
     order = get_object_or_404(Order.objects.prefetch_related("items"), id=order_id, user=request.user)
     return render(request, "store/thank_you.html", {"order": order})
 
 
+@never_cache
 @login_required
 def my_orders(request):
-    Order.release_unpaid()
+    Order.release_unpaid(limit=3)
     orders = Order.objects.filter(user=request.user).prefetch_related("items__product")
     return render(request, "store/my_orders.html", {"orders": orders})
 
@@ -420,6 +434,14 @@ def my_orders(request):
 @require_POST
 def cancel_order(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
+    if order.status == Order.AWAITING_PAYMENT:
+        try:
+            if payments.settle(order) == payments.PAID:
+                messages.info(request, f"Order #{order.id} is already paid, so it can't be cancelled here. Contact us for a refund.")
+                return redirect("my_orders")
+        except payments.PaymentError as exc:
+            messages.error(request, str(exc))
+            return redirect("my_orders")
     if order.can_cancel:
         order.cancel()
         messages.success(request, f"Order #{order.id} was cancelled.")

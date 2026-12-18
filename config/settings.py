@@ -1,6 +1,8 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 
+import dj_database_url
 from dotenv import load_dotenv
 
 load_dotenv()  # Load variables from .env if present
@@ -14,7 +16,7 @@ def env_bool(name, default):
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-only-insecure-key-change-me')
 DEBUG = env_bool('DEBUG', True)
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,.onrender.com').split(',') if h.strip()]
+ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
 if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 
@@ -22,12 +24,16 @@ if not DEBUG and SECRET_KEY.startswith('dev-only'):
     raise RuntimeError("Set DJANGO_SECRET_KEY when DEBUG is off.")
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'config.apps.StoreAdminConfig',  # the Django admin, see config/admin.py
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    'axes',  # locks out repeated wrong passwords
+    'django_otp',  # authenticator-app codes for the admin
+    'django_otp.plugins.otp_totp',
 
     'main',
     'accounts',
@@ -36,13 +42,16 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'config.security.SecurityHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  # serves static files in production
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',  # has to be last
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -60,20 +69,27 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'store.context_processors.cart_count',
                 'store.context_processors.promotion',
+                'store.context_processors.store_details',
             ],
-            'builtins': ['store.templatetags.money'],
+            'builtins': ['store.templatetags.money', 'store.templatetags.swatch'],
         },
     },
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# PostgreSQL when DATABASE_URL is set (use it for real orders), SQLite otherwise.
+if os.getenv('DATABASE_URL'):
+    DATABASES = {'default': dj_database_url.parse(os.environ['DATABASE_URL'], conn_max_age=60, conn_health_checks=True)}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            # SQLite ignores row locks, so take the write lock up front: two checkouts can't read the same stock
+            'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+        }
     }
-}
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -81,6 +97,41 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
+
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# Five wrong passwords for one username from one address: locked for 15 minutes (shop and admin logins)
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_TEMPLATE = 'accounts/locked.html'
+AXES_CLIENT_IP_CALLABLE = 'config.security.client_ip'
+
+# How many proxies sit in front of the app. Without this, every visitor behind a proxy looks like one address.
+TRUSTED_PROXIES = int(os.getenv('TRUSTED_PROXIES', '1' if os.getenv('RENDER') else '0'))
+
+# Set to True after running: python manage.py admin_2fa <username>
+ADMIN_REQUIRE_2FA = env_bool('ADMIN_REQUIRE_2FA', False)
+
+# Password-reset emails. Without EMAIL_HOST they are printed in the terminal.
+EMAIL_HOST = os.getenv('EMAIL_HOST', '')
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST else 'django.core.mail.backends.console.EmailBackend'
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Soul Trend <noreply@localhost>')
+PASSWORD_RESET_TIMEOUT = 60 * 60  # links work for one hour
+
+# Shown in the footer. DEMO_STORE also shows the notice that no real orders are shipped.
+DEMO_STORE = env_bool('DEMO_STORE', True)
+SUPPORT_PHONE = os.getenv('SUPPORT_PHONE', '+977 9703723253')
+SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', '')
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Kathmandu'
@@ -127,3 +178,6 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', True)
+    # Browsers remember to use HTTPS for 30 days. Raise it once the site has run on its final domain for a while.
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', str(60 * 60 * 24 * 30)))
