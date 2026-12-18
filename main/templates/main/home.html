@@ -2,71 +2,91 @@
 {% load static %}
 
 {% block title %}Clothing and sunglasses in Nepal{% endblock %}
+{% block body_class %}over-hero{% endblock %}
 {% block main_class %}flush{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'js/hero-glasses.js' %}"></script>{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <div class="wrap">
-    <div>
-      <h1>Made for the Kathmandu sun</h1>
-      <p>Sunglasses and everyday clothing, delivered across Nepal. Pay with cash, Khalti or eSewa.</p>
-      <div class="actions">
-        <a class="btn" href="{% url 'store' %}{% if sunglasses %}?category={{ sunglasses.id }}{% endif %}">Shop {% if sunglasses %}sunglasses{% else %}now{% endif %}</a>
-        <a class="btn quiet" href="{% url 'store' %}">See everything</a>
-      </div>
-    </div>
-    <div class="glasses" data-glasses>
-      <img src="{% static 'images/hero-glasses.webp' %}" alt="Black square sunglasses standing in strong sun" width="1400" height="1000" fetchpriority="high">
-      <canvas tabindex="0" role="img" aria-label="Black square sunglasses in 3D. Drag, or press the left and right arrow keys, to turn them."></canvas>
-      <fieldset class="lens-picker">
-        <legend class="visually-hidden">Lens colour</legend>
-        <label><input type="radio" name="lens" data-color="#17191c" checked><span class="dot dot-smoke"></span>Smoke</label>
-        <label><input type="radio" name="lens" data-color="#8a4a10"><span class="dot dot-amber"></span>Amber</label>
-        <label><input type="radio" name="lens" data-color="#12402a"><span class="dot dot-green"></span>Green</label>
-      </fieldset>
-    </div>
+  <div class="glasses" data-glasses>
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset="{% static 'images/hero-tall.webp' %}" width="900" height="1700">
+      <img src="{% static 'images/hero-wide.webp' %}" alt="Black square sunglasses standing in strong sun" width="2000" height="1180" fetchpriority="high">
+    </picture>
+    <canvas tabindex="0" role="img" aria-label="Black square sunglasses in 3D. Drag, or press the left and right arrow keys, to turn them."></canvas>
+    <fieldset class="lens-picker">
+      <legend class="visually-hidden">Lens colour</legend>
+      <label><input type="radio" name="lens" data-color="#17191c" checked><span class="dot dot-smoke"></span><span class="name">Smoke</span></label>
+      <label><input type="radio" name="lens" data-color="#8a4a10"><span class="dot dot-amber"></span><span class="name">Amber</span></label>
+      <label><input type="radio" name="lens" data-color="#12402a"><span class="dot dot-green"></span><span class="name">Green</span></label>
+    </fieldset>
+  </div>
+  <div class="band-text">
+    <h1>Made for the Kathmandu sun</h1>
+    <p class="links">
+      <a class="text-link" href="{% url 'store' %}{% if sunglasses %}?category={{ sunglasses.id }}{% endif %}">Shop {% if sunglasses %}sunglasses{% else %}now{% endif %}</a>
+      <a class="text-link" href="{% url 'store' %}">See everything</a>
+    </p>
   </div>
 </section>
 
-<div class="wrap">
-  {% if promotion %}
-    <div class="sale-strip">
-      <div>
-        <h2>{{ promotion.title }}</h2>
-        {% if promotion.subtitle %}<p>{{ promotion.subtitle }}</p>{% endif %}
-      </div>
-      <a class="btn" href="{% url 'sale' %}">Shop the sale</a>
-    </div>
-  {% endif %}
+{% if tiles %}
+<section class="block">
+  <h2 class="statement">Sunglasses and everyday clothing, delivered across Nepal.</h2>
+  <div class="rail tiles">
+    {% for tile in tiles %}
+      <a class="tile" href="{% url 'store' %}?category={{ tile.category.id }}">
+        <span class="picture"><img src="{{ tile.image.url }}" alt="" width="900" height="1080" loading="lazy" data-picture></span>
+        <span class="name">{{ tile.category.name }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
-  <section class="section">
-    <div class="section-head"><h2>New arrivals</h2><a href="{% url 'store' %}">See all</a></div>
-    <div class="grid">
-      {% for product in products %}
-        {% include 'store/_product_card.html' %}
-      {% empty %}
-        <div class="empty"><p>No products yet. Add some in the admin.</p></div>
-      {% endfor %}
-    </div>
-  </section>
+{% if sunglasses %}
+<section class="band dark">
+  <img src="{% static 'images/panel-round.webp' %}" alt="Round brown sunglasses in a pool of warm light" width="2200" height="1150" loading="lazy">
+  <div class="band-text">
+    <h2>Round, in amber</h2>
+    <p class="links"><a class="text-link" href="{% url 'store' %}?category={{ sunglasses.id }}">See the frames</a></p>
+  </div>
+</section>
+{% endif %}
 
-  {% if categories %}
-  <section class="section">
-    <h2>Shop by category</h2>
-    <nav class="filters" aria-label="Categories">
-      {% for category in categories %}<a href="{% url 'store' %}?category={{ category.id }}">{{ category.name }}</a>{% endfor %}
-    </nav>
-  </section>
-  {% endif %}
-
-  <section class="section">
-    <h2 class="visually-hidden">How it works</h2>
-    <div class="steps">
-      <div><h3>Your size, in stock</h3><p>Stock is counted for every size and lens. If you can add it to your cart, we have it.</p></div>
-      <div><h3>Pay your way</h3><p>Cash when it arrives, or Khalti or eSewa at checkout. Wallet payments happen on their own page.</p></div>
-      <div><h3>Follow your order</h3><p>See each order's status under My orders. We call before we deliver.</p></div>
+<section class="block" data-rail>
+  <div class="block-head">
+    <h2>New arrivals</h2>
+    <a class="text-link" href="{% url 'store' %}">See all</a>
+    <div class="arrows" hidden>
+      <button type="button" data-step="-1" aria-label="Previous products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button type="button" data-step="1" aria-label="Next products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
-  </section>
-</div>
+  </div>
+  <div class="rail products" tabindex="0" role="group" aria-label="New arrivals">
+    {% for product in products %}
+      {% include 'store/_product_card.html' %}
+    {% empty %}
+      <div class="empty"><p>No products yet. Add some in the admin.</p></div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if promotion %}
+<section class="band light">
+  <img src="{% static 'images/panel-frames.webp' %}" alt="Slim, square and round sunglasses side by side" width="2200" height="1150" loading="lazy">
+  <div class="band-text">
+    <h2>{{ promotion.title }}</h2>
+    {% if promotion.subtitle %}<p>{{ promotion.subtitle }}</p>{% endif %}
+    <p class="links"><a class="text-link" href="{% url 'sale' %}">Shop the sale</a></p>
+  </div>
+</section>
+{% endif %}
+
+<section class="promises">
+  <h2 class="visually-hidden">How it works</h2>
+  <div><h3>Your size, in stock</h3><p>Stock is counted for every size and lens. If you can add it to your cart, we have it.</p></div>
+  <div><h3>Pay your way</h3><p>Cash when it arrives, or Khalti or eSewa at checkout. Wallet payments happen on their own page.</p></div>
+  <div><h3>Follow your order</h3><p>See each order's status under My orders. We call before we deliver.</p></div>
+</section>
 {% endblock %}
