@@ -6,7 +6,9 @@ An online store for clothing and sunglasses, built with Django for customers in 
 add items to a cart, and check out with cash on delivery, Khalti, or eSewa. Prices are in Nepali rupees, stock is
 tracked per size, and staff run products, stock, delivery fees, sales and orders from the Django admin.
 
-**Tools:** Python · Django 5.2 · SQLite · Khalti ePayment API · eSewa ePay v2 · WhiteNoise · Gunicorn · HTML/CSS
+![The home page: 3D sunglasses on a marigold background](docs/home.webp)
+
+**Tools:** Python · Django 5.2 · PostgreSQL / SQLite · Khalti ePayment API · eSewa ePay v2 · Three.js · WhiteNoise · Gunicorn · HTML/CSS
 
 ## Features
 
@@ -27,7 +29,11 @@ tracked per size, and staff run products, stock, delivery fees, sales and orders
   (inside or outside Kathmandu Valley, set in the admin), and prices shown as Rs. with Nepali grouping (Rs. 1,25,000).
 - **Khalti and eSewa:** the customer pays on the wallet's own page. An order is only marked paid after the server
   asks Khalti (lookup API) or eSewa (signed response plus status API) directly and the amount matches, so editing
-  the return link can't fake a payment. Without keys, the option is hidden.
+  the return link can't fake a payment. The wallet is also asked before any unpaid order is cancelled, so a customer
+  who pays and closes the tab keeps the order. Without keys, the option is hidden.
+- **3D sunglasses:** the pair on the home page is modelled in code (`frontend/glasses.js`). Drag it or use the arrow keys
+  to turn it, and switch the lens colour. It only draws when something changes, and a still picture shows on devices
+  without WebGL or with data saver on.
 - **Admin:** products with a size/stock table and one-click "add sizes XS to XXL", a sold-out / low-stock filter,
   delivery zones, promotions, and orders with "out for delivery", "delivered" and "cancel and restock" actions.
 
@@ -41,7 +47,7 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env              # optional: add Khalti / eSewa sandbox keys here
 python manage.py migrate
-python manage.py loaddata demo_products   # sample catalog (skip if your database already has products)
+python manage.py load_demo_catalog        # sample products (skipped if you already have some)
 python manage.py createsuperuser          # for /admin/
 python manage.py runserver
 ```
@@ -61,20 +67,40 @@ To try wallet payments in the sandboxes (no real money):
 python manage.py test
 ```
 
-45 tests cover the catalog, cart and stock rules (including stock running out mid-checkout), Nepali phone
+62 tests cover the catalog, cart and stock rules (including stock running out mid-checkout), Nepali phone
 numbers and rupee formatting, delivery fees, users only seeing and cancelling their own orders, sales, and the
 Khalti and eSewa flows (with the wallets mocked, so no keys or network are needed), including forged and
 underpaid returns.
 
+They also cover the security features below, and run on both SQLite and PostgreSQL in CI.
+
+## Security
+
+| Risk | What the site does |
+|---|---|
+| Password guessing | Five wrong passwords for an account from one address lock it there for 15 minutes, in the shop and the admin |
+| Stolen admin password | Optional second step with an authenticator app: run `python manage.py admin_2fa <username>`, then set `ADMIN_REQUIRE_2FA=True` |
+| Injected scripts | A Content Security Policy that only allows files from this site, with no inline scripts or styles |
+| Faked payments | Orders are only marked paid after the wallet's own server confirms the amount |
+| Overselling | Stock rows are locked during checkout, and one customer can have at most 5 open orders |
+| Forgotten passwords | Emailed links that work once, for one hour, without revealing who has an account |
+| Fake sign-ups | 10 sign-ups and 5 reset requests an hour per address |
+| Eavesdropping | HTTPS redirect, HSTS and secure cookies when `DEBUG=False` |
+| Harmful uploads | Product photos must be real JPG, PNG or WebP files under 5 MB |
+| Outdated packages | CI fails on known vulnerabilities, and Dependabot opens weekly updates |
+
 ## Deploying on Render
 
-- Build command: `./build.sh` (installs packages, collects static files, migrates, loads the sample catalog once)
+- Build command: `./build.sh` (installs packages, collects static files, migrates, loads the sample products into an empty store)
 - Start command: `gunicorn config.wsgi`
 - Environment variables: `DEBUG=False`, `DJANGO_SECRET_KEY` (a long random string), `SERVE_MEDIA=True`, and
   the Khalti / eSewa keys and URLs from `.env.example`.
 
 Render's free tier has no persistent disk, so the SQLite database and uploaded images reset on each deploy. For a
-real store, move to PostgreSQL and cloud storage for images.
+real store, set `DATABASE_URL` to a PostgreSQL database and put images on a persistent disk or cloud storage.
+
+Run `python manage.py check_payments` every 15 minutes as a scheduled job. It confirms wallet payments from customers who
+never came back to the site, and puts unpaid stock back on sale.
 
 ## Project layout
 
@@ -83,7 +109,8 @@ config/     settings and URL routing
 main/       home and about pages, site layout (base.html)
 accounts/   register, login, logout
 store/      products, stock, cart, checkout, orders, Khalti/eSewa (payments.py), admin, tests
-static/     CSS and logo
+static/     CSS, scripts, font and logo
+frontend/   source of the 3D sunglasses (`npm install && npm run build` after changing it)
 media/      product images
 ```
 
@@ -96,9 +123,13 @@ media/      product images
 
 ## Before taking real orders
 
+- Replace the sample products. Their names, prices, descriptions and pictures are made up.
+- Move to PostgreSQL, set up the email settings (password resets need them) and turn on two-step sign-in for admins.
+- Write your returns and privacy pages. You store names, phone numbers and addresses.
+- Set `DEMO_STORE=False` to remove the "no real orders are shipped" notice.
 - Set each product's price in rupees and add its sizes and stock in the admin (select products, then the
   "Add sizes XS to XXL" or "Add a single One size option" action).
 - Set your real delivery fees under **Delivery zones**. Rs. 100 and Rs. 200 are only starting values.
 - Live Khalti and eSewa payments need a merchant account with each, which asks for business documents (KYC).
   Swap the sandbox keys and URLs in `.env` for the live ones they give you.
-- Update the footer and About page with your real contact details.
+- Set `SUPPORT_PHONE` and `SUPPORT_EMAIL`, and check the About page.

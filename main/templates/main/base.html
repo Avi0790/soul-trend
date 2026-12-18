@@ -1,104 +1,93 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Shop{% endblock %} | Soul Trend</title>
-  <link rel="icon" href="{% static 'images/logo.png' %}">
+  <meta name="description" content="{% block description %}Clothing and sunglasses, delivered across Nepal. Pay with cash, Khalti or eSewa.{% endblock %}">
+  <meta name="theme-color" content="#ffb800">
+  <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'images/logo-512.png' %}">
+  <link rel="preload" href="{% static 'fonts/archivo.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
 </head>
-
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   {% if promotion and promotion.announcement_list %}
     <div class="announce" role="region" aria-label="Store announcements">
-      {% for line in promotion.announcement_list %}
-        <p class="announce-item{% if forloop.first %} shown{% endif %}">{{ line }}</p>
-      {% endfor %}
+      <div class="wrap">{% for line in promotion.announcement_list %}<p>{{ line }}</p>{% endfor %}</div>
     </div>
   {% endif %}
 
-  <nav class="site-nav" aria-label="Main">
-    <a class="brand" href="{% url 'home' %}">
-      <img src="{% static 'images/logo.png' %}" alt="Soul Trend logo">
-      <span>Soul Trend</span>
-    </a>
-
-    <div class="nav-links">
-      <a href="{% url 'home' %}">Home</a>
-      <a href="{% url 'store' %}">Shop</a>
-      <a class="nav-sale" href="{% url 'sale' %}">{% if promotion %}{{ promotion.title }}{% else %}Sale{% endif %}</a>
-      <a href="{% url 'about' %}">About</a>
-      <a href="{% url 'view_cart' %}">Cart<span class="cart-badge">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span></a>
-      {% if user.is_authenticated %}
-        <a href="{% url 'my_orders' %}">My Orders</a>
-        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
-        <span class="welcome">Hi, {{ user.username }}</span>
-        <form method="POST" action="{% url 'logout' %}" style="margin:0">
-          {% csrf_token %}
-          <button type="submit" class="link-button">Logout</button>
-        </form>
-      {% else %}
-        <a href="{% url 'login' %}">Login</a>
-        <a href="{% url 'register' %}">Register</a>
-      {% endif %}
+  <header class="site-nav">
+    <div class="wrap">
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'images/flame.svg' %}" alt="" width="19" height="26">Soul Trend</a>
+      <nav class="nav-links wide" aria-label="Main">
+        <a href="{% url 'store' %}">Shop</a>
+        <a href="{% url 'sale' %}">Sale</a>
+        <a href="{% url 'about' %}">About</a>
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}<a class="push" href="{% url 'admin:index' %}">Admin</a>{% endif %}
+          <a {% if not user.is_staff %}class="push" {% endif %}href="{% url 'my_orders' %}">My orders</a>
+          {% include 'main/_sign_out.html' %}
+        {% else %}
+          <a class="push" href="{% url 'login' %}">Sign in</a>
+        {% endif %}
+        <a href="{% url 'view_cart' %}">Cart<span class="cart-count">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span></a>
+      </nav>
+      <div class="menu">
+        <a href="{% url 'view_cart' %}">Cart<span class="cart-count">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span></a>
+        <details>
+          <summary>Menu</summary>
+          <nav class="menu-panel" aria-label="Menu">
+            <a href="{% url 'store' %}">Shop</a>
+            <a href="{% url 'sale' %}">Sale</a>
+            <a href="{% url 'about' %}">About</a>
+            {% if user.is_authenticated %}
+              <a href="{% url 'my_orders' %}">My orders</a>
+              {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+              {% include 'main/_sign_out.html' %}
+            {% else %}
+              <a href="{% url 'login' %}">Sign in</a>
+              <a href="{% url 'register' %}">Create an account</a>
+            {% endif %}
+          </nav>
+        </details>
+      </div>
     </div>
-  </nav>
+  </header>
 
-  {% if messages %}
-    <ul class="messages">
-      {% for message in messages %}
-        <li class="{{ message.tags }}">{{ message }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-
-  <main id="main">
+  <main id="main" class="{% block main_class %}{% endblock %}">
+    {% if messages %}
+      <div class="wrap"><ul class="messages" role="status">
+        {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul></div>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 
-  <footer>
-    <div class="footer-grid">
-      <div>
-        <h2>Soul Trend</h2>
-        <p>Kathmandu, Nepal</p>
-        <p>+977 9703723253</p>
-        <p>customercare@example.com</p>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="columns">
+        <div>
+          <h2>Soul Trend</h2>
+          <p>Kathmandu, Nepal</p>
+          {% if support_phone %}<p>{{ support_phone }}</p>{% endif %}
+          {% if support_email %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% endif %}
+        </div>
+        <div>
+          <h2>Shop</h2>
+          <ul><li><a href="{% url 'store' %}">All products</a></li><li><a href="{% url 'sale' %}">Sale</a></li></ul>
+        </div>
+        <div>
+          <h2>Help</h2>
+          <ul><li><a href="{% url 'my_orders' %}">My orders</a></li><li><a href="{% url 'about' %}">About</a></li></ul>
+        </div>
       </div>
-
-      <div>
-        <h4>Quick Links</h4>
-        <ul>
-          <li><a href="{% url 'about' %}">About Us</a></li>
-          <li><a href="{% url 'my_orders' %}">My Orders</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <h4>Shop</h4>
-        <ul>
-          <li><a href="{% url 'store' %}">All Products</a></li>
-          <li><a href="{% url 'view_cart' %}">Cart</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="footer-bottom">
-      &copy; {% now "Y" %} Soul Trend. A portfolio project built with Django.
+      <p class="end">&copy; {% now "Y" %} Soul Trend{% if demo_store %}. Demo store: no real orders are shipped yet.{% endif %}</p>
     </div>
   </footer>
-  <script>
-    (function () {
-      var items = document.querySelectorAll('.announce-item');
-      if (items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var i = 0;
-      setInterval(function () {
-        items[i].classList.remove('shown');
-        i = (i + 1) % items.length;
-        items[i].classList.add('shown');
-      }, 4500);
-    })();
-  </script>
 </body>
 </html>

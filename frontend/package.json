@@ -1,0 +1,10 @@
+{
+  "name": "soul-trend-frontend",
+  "private": true,
+  "description": "Builds static/js/hero-glasses.js. The built file is committed, so the site runs without Node.",
+  "scripts": {
+    "build": "esbuild hero-glasses.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=../static/js/hero-glasses.js"
+  },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

@@ -3,9 +3,18 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import F
 from django.utils import timezone
+
+
+MAX_IMAGE_MB = 5
+
+
+def check_image_size(image):
+    if image.size > MAX_IMAGE_MB * 1024 * 1024:
+        raise ValidationError(f"Use a photo under {MAX_IMAGE_MB} MB.")
 
 
 class Category(models.Model):
@@ -34,7 +43,8 @@ class Product(models.Model):
         help_text="How many you have, for products without sizes or colors. Leave empty to not track stock. "
                   "Products with options (sizes, colors) use the stock on each option instead.",
     )
-    image = models.ImageField(upload_to='product_images/', null=True, blank=True)
+    image = models.ImageField(upload_to='product_images/', null=True, blank=True,
+                              validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"]), check_image_size])
 
     class Meta:
         ordering = ["-id"]
@@ -210,6 +220,8 @@ class Order(models.Model):
 
     # Unpaid online orders give their stock back after this many minutes
     PAYMENT_WINDOW_MINUTES = 60
+    # Orders one customer can have open at once, so a fake account can't empty the shelves
+    MAX_OPEN = 5
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="orders")
     full_name = models.CharField(max_length=120)
@@ -263,12 +275,44 @@ class Order(models.Model):
         self.status = self.CANCELLED
         return True
 
+    def mark_paid(self, transaction_id):
+        """Record a payment the wallet confirmed. Returns False if the order had already been cancelled:
+        the transaction code is kept, so the shop can refund the customer or send the items."""
+        from django.db import transaction
+
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=self.pk)
+            if order.status in (self.AWAITING_PAYMENT, self.CANCELLED):
+                order.payment_transaction_id = transaction_id
+                if order.status == self.AWAITING_PAYMENT:
+                    order.status = self.PAID
+                order.save(update_fields=["status", "payment_transaction_id"])
+        self.status, self.payment_transaction_id = order.status, order.payment_transaction_id
+        return order.status != self.CANCELLED
+
     @classmethod
-    def release_unpaid(cls):
-        """Cancel online orders that were never paid, so their stock goes back on sale."""
+    def has_room(cls, user):
+        return cls.objects.filter(user=user, status__in=(cls.PENDING, cls.AWAITING_PAYMENT)).count() < cls.MAX_OPEN
+
+    @classmethod
+    def release_unpaid(cls, limit=None):
+        """Cancel online orders that were never paid, so their stock goes back on sale.
+
+        The wallet is asked first: a customer may have paid and then closed the tab. Orders it can't
+        answer for are left for the next run. Returns how many were cancelled.
+        """
+        from . import payments
+
         cutoff = timezone.now() - timedelta(minutes=cls.PAYMENT_WINDOW_MINUTES)
-        stale = cls.objects.filter(status=cls.AWAITING_PAYMENT, created_at__lt=cutoff)
-        return sum(1 for order in stale if order.cancel())
+        stale = cls.objects.filter(status=cls.AWAITING_PAYMENT, created_at__lt=cutoff).order_by("created_at")
+        cancelled = 0
+        for order in stale[:limit]:
+            try:
+                if payments.settle(order) == payments.UNPAID:
+                    cancelled += order.cancel()
+            except payments.PaymentError:
+                continue
+        return cancelled
 
 
 class OrderItem(models.Model):
