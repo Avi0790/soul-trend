@@ -13,7 +13,7 @@
   <script src="{% static 'js/site.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to content</a>
   {% if promotion and promotion.announcement_list %}
     <div class="announce" role="region" aria-label="Store announcements">
@@ -22,42 +22,56 @@
   {% endif %}
 
   <header class="site-nav">
-    <div class="wrap">
-      <a class="brand" href="{% url 'home' %}"><img src="{% static 'images/flame.svg' %}" alt="" width="19" height="26">Soul Trend</a>
-      <nav class="nav-links wide" aria-label="Main">
-        <a href="{% url 'store' %}">Shop</a>
-        <a href="{% url 'sale' %}">Sale</a>
-        <a href="{% url 'about' %}">About</a>
-        {% if user.is_authenticated %}
-          {% if user.is_staff %}<a class="push" href="{% url 'admin:index' %}">Admin</a>{% endif %}
-          <a {% if not user.is_staff %}class="push" {% endif %}href="{% url 'my_orders' %}">My orders</a>
-          {% include 'main/_sign_out.html' %}
-        {% else %}
-          <a class="push" href="{% url 'login' %}">Sign in</a>
-        {% endif %}
-        <a href="{% url 'view_cart' %}">Cart<span class="cart-count">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span></a>
-      </nav>
-      <div class="menu">
-        <a href="{% url 'view_cart' %}">Cart<span class="cart-count">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span></a>
-        <details>
-          <summary>Menu</summary>
-          <nav class="menu-panel" aria-label="Menu">
-            <a href="{% url 'store' %}">Shop</a>
-            <a href="{% url 'sale' %}">Sale</a>
-            <a href="{% url 'about' %}">About</a>
-            {% if user.is_authenticated %}
-              <a href="{% url 'my_orders' %}">My orders</a>
-              {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
-              {% include 'main/_sign_out.html' %}
-            {% else %}
-              <a href="{% url 'login' %}">Sign in</a>
-              <a href="{% url 'register' %}">Create an account</a>
-            {% endif %}
-          </nav>
-        </details>
-      </div>
+    <div class="side">
+      <button type="button" class="nav-item" popovertarget="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M3 15h18"/></svg><span>Menu</span>
+      </button>
+      <button type="button" class="nav-item" popovertarget="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span>
+      </button>
     </div>
+    <a class="brand" href="{% url 'home' %}">Soul Trend</a>
+    <nav class="side end" aria-label="Account and cart">
+      {% if user.is_authenticated %}
+        <a class="nav-item" href="{% url 'my_orders' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span>My orders</span></a>
+      {% else %}
+        <a class="nav-item" href="{% url 'login' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span>Sign in</span></a>
+      {% endif %}
+      <a class="nav-item" href="{% url 'view_cart' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg><span>Cart</span>{% if cart_count %}<span class="cart-count">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span>{% endif %}</a>
+    </nav>
   </header>
+
+  <div class="drawer" id="menu" popover role="dialog" aria-label="Menu">
+    <button type="button" class="nav-item close" popovertarget="menu" popovertargetaction="hide" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg><span>Close</span>
+    </button>
+    <nav aria-label="Main">
+      <ul class="big-links">
+        <li><a href="{% url 'store' %}">Shop all</a></li>
+        {% for category in nav_categories %}<li><a href="{% url 'store' %}?category={{ category.id }}">{{ category.name }}</a></li>{% endfor %}
+        <li><a href="{% url 'sale' %}">Sale</a></li>
+      </ul>
+      <ul class="small-links">
+        <li><a href="{% url 'about' %}">About</a></li>
+        {% if user.is_authenticated %}
+          <li><a href="{% url 'my_orders' %}">My orders</a></li>
+          {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Admin</a></li>{% endif %}
+          <li>{% include 'main/_sign_out.html' %}</li>
+        {% else %}
+          <li><a href="{% url 'login' %}">Sign in</a></li>
+          <li><a href="{% url 'register' %}">Create an account</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+
+  <div class="search-sheet" id="search" popover role="dialog" aria-label="Search">
+    <form method="GET" action="{% url 'store' %}" role="search">
+      <input type="search" name="q" placeholder="What are you looking for?" aria-label="Search products" autofocus>
+      <button class="text-link" type="submit">Search</button>
+    </form>
+    <button type="button" class="nav-item close" popovertarget="search" popovertargetaction="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg><span class="visually-hidden">Close search</span></button>
+  </div>
 
   <main id="main" class="{% block main_class %}{% endblock %}">
     {% if messages %}
@@ -72,7 +86,7 @@
     <div class="wrap">
       <div class="columns">
         <div>
-          <h2>Soul Trend</h2>
+          <h2><img src="{% static 'images/flame.svg' %}" alt="" width="19" height="26">Soul Trend</h2>
           <p>Kathmandu, Nepal</p>
           {% if support_phone %}<p>{{ support_phone }}</p>{% endif %}
           {% if support_email %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% endif %}
