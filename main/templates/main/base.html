@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Shop{% endblock %} | Soul Trend</title>
   <meta name="description" content="{% block description %}Clothing and sunglasses, delivered across Nepal. {{ payment_labels }}.{% endblock %}">
@@ -14,6 +15,7 @@
   {% block scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+  <div class="announce" role="note"><div class="wrap"><p>Demo only · Use fictional details · No payments or shipping</p></div></div>
   <a class="skip-link" href="#main">Skip to content</a>
   {% if promotion and promotion.announcement_list %}
     <div class="announce" role="region" aria-label="Store announcements">
