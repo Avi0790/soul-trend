@@ -15,10 +15,12 @@ jobs:
       - name: Models and migrations agree
         run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
+      - name: No known security problems in the packages
+        run: pip install -q pip-audit && pip-audit -r requirements.txt
       - name: Demo catalog loads into a new database
         run: |
           python manage.py migrate -v 0
-          python manage.py loaddata demo_products
+          python manage.py load_demo_catalog
           python manage.py start_demo_sale
       - name: Production settings check
         env:
@@ -26,4 +28,21 @@ jobs:
           DJANGO_SECRET_KEY: ci-only-not-a-real-key-0123456789-abcdefghijklmnopqrstuvwxyz
         run: |
           python manage.py collectstatic --no-input -v 0
-          python manage.py check --deploy
+          python manage.py check --deploy --fail-level ERROR
+  postgres:
+    # Real orders should run on PostgreSQL, so the whole suite runs there too
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: soultrend }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/soultrend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python manage.py test

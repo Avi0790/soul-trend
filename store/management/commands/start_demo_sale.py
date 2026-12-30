@@ -57,9 +57,9 @@ class Command(BaseCommand):
         Promotion.objects.update_or_create(
             title=DEMO_TITLE,
             defaults={
-                "subtitle": "Up to 60% off sitewide",
+                "subtitle": "Up to 60% off selected items",
                 "fine_print": "Exclusions apply. Sale prices end when the timer runs out.",
-                "announcements": "Cyber Monday: up to 60% off sitewide\nCash on delivery, Khalti or eSewa\nHurry, the sale ends when the timer runs out",
+                "announcements": "Cyber Monday: up to 60% off selected items\nCash on delivery, Khalti or eSewa",
                 "starts_at": now,
                 "ends_at": now + timedelta(days=2),
                 "is_active": True,

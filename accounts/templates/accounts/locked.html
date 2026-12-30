@@ -1,0 +1,11 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Sign-in paused{% endblock %}
+
+{% block content %}
+<div class="wrap narrow stack">
+  <h1>Sign-in paused for 15 minutes</h1>
+  <p>There were five wrong passwords in a row for this account. Wait 15 minutes, or set a new password now and sign in after that.</p>
+  <p><a class="btn" href="{% url 'password_reset' %}">Reset your password</a></p>
+</div>
+{% endblock %}

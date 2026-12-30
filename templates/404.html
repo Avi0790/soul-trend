@@ -1,0 +1,11 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Page not found{% endblock %}
+
+{% block content %}
+<div class="wrap narrow stack">
+  <h1>We can't find that page</h1>
+  <p>The link may be old, or the product may have been removed.</p>
+  <p><a class="btn" href="{% url 'store' %}">Shop all products</a></p>
+</div>
+{% endblock %}
