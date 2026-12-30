@@ -182,3 +182,16 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', True)
     # Browsers remember to use HTTPS for 30 days. Raise it once the site has run on its final domain for a while.
     SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', str(60 * 60 * 24 * 30)))
+
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+LIVE_PAYMENTS = env_bool("LIVE_PAYMENTS", False)
+MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", str(MEDIA_ROOT)))
+
+if LIVE_PAYMENTS and (DEBUG or DEMO_STORE or not SECURE_SSL_REDIRECT):
+    raise RuntimeError("Live payments require HTTPS and both DEBUG and DEMO_STORE off.")
+if not DEMO_STORE and not LIVE_PAYMENTS and any([STRIPE_SECRET_KEY, KHALTI_SECRET_KEY, ESEWA_SECRET_KEY]):
+    raise RuntimeError("Remove sandbox keys before accepting real orders.")
+
+if not DEMO_STORE and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+    raise RuntimeError("Use PostgreSQL for real orders so inventory row locks work.")

@@ -6,7 +6,7 @@
 <div class="wrap narrow stack">
   <h1>About Soul Trend</h1>
   <p>Soul Trend sells its own clothing and sunglasses online, from Kathmandu to anywhere in Nepal.</p>
-  <p>Pick a size or lens, check out with cash on delivery, Khalti or eSewa, and follow your order under <a href="{% url 'my_orders' %}">My orders</a>.</p>
+  <p>Pick a size or lens, check out with {{ payment_labels }}, and follow your order under <a href="{% url 'my_orders' %}">My orders</a>.</p>
   {% if demo_store %}<p class="muted">This is a demo store. The pictures are drawings, no real orders are shipped, and wallet payments run in test mode.</p>{% endif %}
   <p><a class="btn" href="{% url 'store' %}">Shop all products</a></p>
 </div>

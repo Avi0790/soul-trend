@@ -1,9 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import cards, views
 
 urlpatterns = [
     path('', views.store, name='store'),
+    path("save/<int:product_id>/", views.save_product, name="save_product"),
     path('sale/', views.sale, name='sale'),
     path('product/<int:product_id>/', views.product_detail, name='product_detail'),
 
@@ -23,6 +24,8 @@ urlpatterns = [
     path('orders/<int:order_id>/pay/', views.pay_order, name='pay_order'),
     path('orders/<int:order_id>/paid/', views.payment_done, name='payment_done'),
     path('orders/<int:order_id>/payment-failed/', views.payment_failed, name='payment_failed'),
+    path("payments/stripe/webhook/", cards.webhook, name="stripe_webhook"),
+    path("payments/stripe/return/<int:order_id>/", views.stripe_return, name="stripe_return"),
     path('payments/khalti/return/', views.khalti_return, name='khalti_return'),
     path('payments/esewa/return/', views.esewa_return, name='esewa_return'),
 ]

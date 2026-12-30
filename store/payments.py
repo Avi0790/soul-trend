@@ -28,11 +28,18 @@ class PaymentError(Exception):
 
 
 def khalti_enabled():
-    return bool(settings.KHALTI_SECRET_KEY)
+    endpoint = "https://khalti.com" if settings.LIVE_PAYMENTS else "https://dev.khalti.com"
+    return bool(settings.KHALTI_SECRET_KEY) and settings.KHALTI_API_URL.rstrip("/") == endpoint + "/api/v2"
 
 
 def esewa_enabled():
-    return bool(settings.ESEWA_SECRET_KEY)
+    live = settings.LIVE_PAYMENTS
+    form = "epay" if live else "rc-epay"
+    status = "epay" if live else "rc"
+    return (bool(settings.ESEWA_SECRET_KEY and settings.ESEWA_PRODUCT_CODE)
+            and (settings.ESEWA_PRODUCT_CODE != "EPAYTEST") == live
+            and settings.ESEWA_FORM_URL == f"https://{form}.esewa.com.np/api/epay/main/v2/form"
+            and settings.ESEWA_STATUS_URL.rstrip("/") == f"https://{status}.esewa.com.np/api/epay/transaction/status")
 
 
 def paisa(amount):
@@ -74,14 +81,18 @@ def khalti_start(order, purchase_order_id, return_url, website_url):
         "purchase_order_name": f"Soul Trend order #{order.id}",
         "customer_info": {"name": order.full_name, "phone": order.phone[-10:]},
     })
-    if status != 200 or "pidx" not in data:
+    if (status != 200 or not isinstance(data, dict) or not data.get("pidx")
+            or not str(data.get("payment_url")).startswith(("https://pay.khalti.com/", "https://test-pay.khalti.com/"))):
         raise PaymentError("Khalti didn't accept the payment request. Please try again or choose another way to pay.")
     return data["pidx"], data["payment_url"]
 
 
 def khalti_check(pidx):
     """Return (status, transaction_id, total_paisa) straight from Khalti."""
-    _, data = _khalti_post("epayment/lookup/", {"pidx": pidx})
+    code, data = _khalti_post("epayment/lookup/", {"pidx": pidx})
+    if (not isinstance(data, dict) or data.get("pidx", pidx) != pidx
+            or (code != 200 and not (code == 400 and data.get("status") in ("Expired", "User canceled")))):
+        raise PaymentError("Khalti could not confirm this transaction.")
     return data.get("status", ""), data.get("transaction_id") or "", data.get("total_amount")
 
 
@@ -116,8 +127,12 @@ def esewa_read_return(data_param):
     try:
         payload = json.loads(base64.b64decode(data_param))
         names = payload["signed_field_names"].split(",")
+        if not {"status", "transaction_uuid", "product_code", "total_amount"}.issubset(names):
+            return None
+        if payload["product_code"] != settings.ESEWA_PRODUCT_CODE or not payload["transaction_uuid"]:
+            return None
         expected = esewa_signature(payload, names)
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
     if not hmac.compare_digest(expected, str(payload.get("signature", ""))):
         return None
@@ -135,6 +150,14 @@ def esewa_check(order):
         data = response.json()
     except (requests.RequestException, ValueError) as exc:
         raise PaymentError("eSewa could not be reached to confirm the payment.") from exc
+    try:
+        if (getattr(response, "status_code", 200) != 200 or not isinstance(data, dict)
+                or data.get("transaction_uuid") != order.payment_reference
+                or data.get("product_code") != settings.ESEWA_PRODUCT_CODE
+                or Decimal(str(data.get("total_amount"))) != order.total):
+            raise PaymentError("eSewa details do not match the order.")
+    except ArithmeticError as exc:
+        raise PaymentError("Invalid eSewa amount.") from exc
     return data.get("status", ""), data.get("ref_id") or ""
 
 
@@ -145,19 +168,26 @@ def settle(order):
     """
     if not order.payment_reference:
         return UNPAID  # never got as far as the wallet
+    if order.payment_method == order.STRIPE:
+        from . import cards
+        return cards.settle(order)
     if order.payment_method == order.KHALTI:
+        if not khalti_enabled():
+            raise PaymentError('Khalti is unavailable.')
         status, transaction_id, paid_paisa = khalti_check(order.payment_reference)
         if not status:
             raise PaymentError("Khalti did not give a clear answer.")
         paid = status == "Completed" and paid_paisa == paisa(order.total)
-        pending = status == "Pending"
+        pending = status not in ("Expired", "User canceled", "Failed")
     else:
+        if order.payment_method != order.ESEWA or not esewa_enabled():
+            raise PaymentError('Wallet unavailable.')
         status, transaction_id = esewa_check(order)  # asks about this exact amount
         if not status:
             raise PaymentError("eSewa did not give a clear answer.")
         paid = status == "COMPLETE"
-        pending = status in ("PENDING", "AMBIGUOUS")
-    if paid:
+        pending = status not in ("CANCELED", "FAILED")
+    if paid and transaction_id:
         order.mark_paid(transaction_id)
         return PAID
     return PENDING if pending else UNPAID

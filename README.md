@@ -1,5 +1,7 @@
 # Soul Trend
 
+[Store setup and launch checks](docs/launch.md)
+
 ![tests](https://github.com/Avi0790/soul-trend/actions/workflows/tests.yml/badge.svg)
 
 An online store for clothing and sunglasses, built with Django for customers in Nepal. Shoppers pick a size or color,
@@ -91,8 +93,8 @@ They also cover the security features below, and run on both SQLite and PostgreS
 
 ## Deploying on Render
 
-- Build command: `./build.sh` (installs packages, collects static files, migrates, loads the sample products into an empty store)
-- Start command: `gunicorn config.wsgi`
+- Build command: `./build.sh` (installs packages, collects static files, checks deployment settings)
+- Start command: `python manage.py migrate --noinput && gunicorn config.wsgi`
 - Environment variables: `DEBUG=False`, `DJANGO_SECRET_KEY` (a long random string), `SERVE_MEDIA=True`, and
   the Khalti / eSewa keys and URLs from `.env.example`.
 
@@ -126,7 +128,7 @@ media/      product images
 - Replace the sample products. Their names, prices, descriptions and pictures are made up.
 - Move to PostgreSQL, set up the email settings (password resets need them) and turn on two-step sign-in for admins.
 - Write your returns and privacy pages. You store names, phone numbers and addresses.
-- Set `DEMO_STORE=False` to remove the "no real orders are shipped" notice.
+- Follow docs/launch.md before switching off demo mode.
 - Set each product's price in rupees and add its sizes and stock in the admin (select products, then the
   "Add sizes XS to XXL" or "Add a single One size option" action).
 - Set your real delivery fees under **Delivery zones**. Rs. 100 and Rs. 200 are only starting values.

@@ -56,7 +56,7 @@
 
       <ul class="facts">
         {% for zone in zones %}<li>{{ zone.name }}: {{ zone.fee|npr }}{% if zone.estimate %}, {{ zone.estimate }}{% endif %}</li>{% endfor %}
-        <li>Cash on delivery, Khalti or eSewa</li>
+        <li>{{ payment_labels }}</li>
         {% if product.final_sale %}<li>Final sale: no returns or exchanges</li>{% endif %}
       </ul>
     </div>

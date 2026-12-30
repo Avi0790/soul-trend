@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.shortcuts import render
 
 # Checkout posts to this site, which then sends the browser on to the wallet. Browsers check every step of that.
-WALLET_PAGES = "https://*.khalti.com https://*.esewa.com.np"
+WALLET_PAGES = "https://checkout.stripe.com https://*.khalti.com https://*.esewa.com.np"
 
 # Only files from this site may run or load, so injected markup can't run a script or send data away.
 CONTENT_SECURITY_POLICY = "; ".join([

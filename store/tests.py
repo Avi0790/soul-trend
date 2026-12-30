@@ -413,11 +413,11 @@ class WalletTests(StoreTestCase):
     def test_esewa_needs_valid_signature_and_status_check(self):
         self.client.get(self.start("esewa")["Location"])
         order = Order.objects.get()
-        complete = mock.patch("store.payments.requests.get", return_value=SimpleNamespace(json=lambda: {"status": "COMPLETE", "ref_id": "REF1"}))
+        complete = mock.patch("store.payments.requests.get", return_value=SimpleNamespace(json=lambda: {"transaction_uuid": order.payment_reference, "product_code": "EPAYTEST", "total_amount": 299.99, "status": "COMPLETE", "ref_id": "REF1"}))
         with complete:
             self.client.get(reverse("esewa_return"), {"data": self.esewa_return_data(order, signature="forged")})
         self.assertEqual(Order.objects.get().status, Order.AWAITING_PAYMENT)
-        with mock.patch("store.payments.requests.get", return_value=SimpleNamespace(json=lambda: {"status": "PENDING"})):
+        with mock.patch("store.payments.requests.get", return_value=SimpleNamespace(json=lambda: {"transaction_uuid": order.payment_reference, "product_code": "EPAYTEST", "total_amount": 299.99, "status": "PENDING"})):
             self.client.get(reverse("esewa_return"), {"data": self.esewa_return_data(order)})
         self.assertEqual(Order.objects.get().status, Order.AWAITING_PAYMENT)
         with complete as get:

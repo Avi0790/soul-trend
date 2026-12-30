@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Shop{% endblock %} | Soul Trend</title>
-  <meta name="description" content="{% block description %}Clothing and sunglasses, delivered across Nepal. Pay with cash, Khalti or eSewa.{% endblock %}">
+  <meta name="description" content="{% block description %}Clothing and sunglasses, delivered across Nepal. {{ payment_labels }}.{% endblock %}">
   <meta name="theme-color" content="#ffb800">
   <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'images/logo-512.png' %}">
@@ -52,6 +52,7 @@
         <li><a href="{% url 'sale' %}">Sale</a></li>
       </ul>
       <ul class="small-links">
+        <li><a href="{% url 'store' %}?saved=1">Saved items ({{ saved_products|length }})</a></li>
         <li><a href="{% url 'about' %}">About</a></li>
         {% if user.is_authenticated %}
           <li><a href="{% url 'my_orders' %}">My orders</a></li>
