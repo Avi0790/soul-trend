@@ -17,9 +17,9 @@ DISCOUNTS = [Decimal("0.50"), Decimal("0.30"), Decimal("0.40"), Decimal("0.20"),
 
 
 def sale_price(original, discount):
-    """Discounted price ending in .99, never at or above the original."""
-    target = (original * (1 - discount)).quantize(Decimal("1"), rounding=ROUND_DOWN) - Decimal("0.01")
-    return max(target, Decimal("0.99"))
+    """Discounted price in whole rupees, rounded down to the nearest 10 (never below Rs. 1)."""
+    target = (original * (1 - discount) / 10).quantize(Decimal("1"), rounding=ROUND_DOWN) * 10
+    return max(target, Decimal("1"))
 
 
 class Command(BaseCommand):
@@ -59,7 +59,7 @@ class Command(BaseCommand):
             defaults={
                 "subtitle": "Up to 60% off sitewide",
                 "fine_print": "Exclusions apply. Sale prices end when the timer runs out.",
-                "announcements": "Cyber Monday: up to 60% off sitewide\nPay on delivery or by card at checkout\nHurry, the sale ends when the timer runs out",
+                "announcements": "Cyber Monday: up to 60% off sitewide\nCash on delivery, Khalti or eSewa\nHurry, the sale ends when the timer runs out",
                 "starts_at": now,
                 "ends_at": now + timedelta(days=2),
                 "is_active": True,

@@ -1,7 +1,7 @@
 <div class="card">
   <a class="card-media" href="{% url 'product_detail' product.id %}">
     {% if product.image %}
-      <img class="card-img" src="{{ product.image.url }}" alt="{{ product.name }}">
+      <img class="card-img" src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
     {% else %}
       <div class="card-img placeholder">No image</div>
     {% endif %}
@@ -22,7 +22,7 @@
       <form method="POST" action="{% url 'add_to_cart' product.id %}">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit" class="btn btn-green btn-block">Add to Cart</button>
+        <button type="submit" class="btn btn-green btn-block">Add to cart</button>
       </form>
     {% endif %}
   </div>

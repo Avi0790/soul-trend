@@ -38,10 +38,10 @@ SALE_SORTS = {
     "price_desc": ("Price: high to low", ["-price", "-id"]),
 }
 PRICE_RANGES = {
-    "under50": ("Under $50", None, 50),
-    "50to100": ("$50 to $100", 50, 100),
-    "100to200": ("$100 to $200", 100, 200),
-    "over200": ("$200 and up", 200, None),
+    "under2000": ("Under Rs. 2,000", None, 2000),
+    "2000to5000": ("Rs. 2,000 to 5,000", 2000, 5000),
+    "5000to10000": ("Rs. 5,000 to 10,000", 5000, 10000),
+    "over10000": ("Rs. 10,000 and up", 10000, None),
 }
 DISCOUNT_STEPS = [20, 30, 40, 50]
 
