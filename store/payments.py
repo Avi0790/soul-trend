@@ -17,7 +17,10 @@ from decimal import Decimal
 import requests
 from django.conf import settings
 
-TIMEOUT = 15
+TIMEOUT = 8
+
+# What settle() can answer
+PAID, PENDING, UNPAID = "paid", "pending", "unpaid"
 
 
 class PaymentError(Exception):
@@ -133,3 +136,28 @@ def esewa_check(order):
     except (requests.RequestException, ValueError) as exc:
         raise PaymentError("eSewa could not be reached to confirm the payment.") from exc
     return data.get("status", ""), data.get("ref_id") or ""
+
+
+def settle(order):
+    """Ask the wallet about this order and save the answer if it was paid. Returns PAID, PENDING or UNPAID.
+
+    Raises PaymentError when the wallet can't be reached, so nobody's order is cancelled on a guess.
+    """
+    if not order.payment_reference:
+        return UNPAID  # never got as far as the wallet
+    if order.payment_method == order.KHALTI:
+        status, transaction_id, paid_paisa = khalti_check(order.payment_reference)
+        if not status:
+            raise PaymentError("Khalti did not give a clear answer.")
+        paid = status == "Completed" and paid_paisa == paisa(order.total)
+        pending = status == "Pending"
+    else:
+        status, transaction_id = esewa_check(order)  # asks about this exact amount
+        if not status:
+            raise PaymentError("eSewa did not give a clear answer.")
+        paid = status == "COMPLETE"
+        pending = status in ("PENDING", "AMBIGUOUS")
+    if paid:
+        order.mark_paid(transaction_id)
+        return PAID
+    return PENDING if pending else UNPAID

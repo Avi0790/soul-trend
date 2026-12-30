@@ -1,17 +1,37 @@
 {% extends 'main/base.html' %}
+{% load static %}
 
-{% block title %}Home{% endblock %}
+{% block title %}Clothing and sunglasses in Nepal{% endblock %}
+{% block main_class %}flush{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/hero-glasses.js' %}"></script>{% endblock %}
 
 {% block content %}
-<div class="container">
-  <div class="hero">
-    <h1>Clothing and sunglasses, delivered across Nepal</h1>
-    <p>Pick your size, then pay cash on delivery or with Khalti or eSewa.</p>
-    <a class="btn btn-gold" href="{% url 'store' %}">Shop all products</a>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Made for the Kathmandu sun</h1>
+      <p>Sunglasses and everyday clothing, delivered across Nepal. Pay with cash, Khalti or eSewa.</p>
+      <div class="actions">
+        <a class="btn" href="{% url 'store' %}{% if sunglasses %}?category={{ sunglasses.id }}{% endif %}">Shop {% if sunglasses %}sunglasses{% else %}now{% endif %}</a>
+        <a class="btn quiet" href="{% url 'store' %}">See everything</a>
+      </div>
+    </div>
+    <div class="glasses" data-glasses>
+      <img src="{% static 'images/hero-glasses.webp' %}" alt="Black square sunglasses standing in strong sun" width="1400" height="1000" fetchpriority="high">
+      <canvas tabindex="0" role="img" aria-label="Black square sunglasses in 3D. Drag, or press the left and right arrow keys, to turn them."></canvas>
+      <fieldset class="lens-picker">
+        <legend class="visually-hidden">Lens colour</legend>
+        <label><input type="radio" name="lens" data-color="#17191c" checked><span class="dot dot-smoke"></span>Smoke</label>
+        <label><input type="radio" name="lens" data-color="#8a4a10"><span class="dot dot-amber"></span>Amber</label>
+        <label><input type="radio" name="lens" data-color="#12402a"><span class="dot dot-green"></span>Green</label>
+      </fieldset>
+    </div>
   </div>
+</section>
 
+<div class="wrap">
   {% if promotion %}
-    <div class="sale-banner">
+    <div class="sale-strip">
       <div>
         <h2>{{ promotion.title }}</h2>
         {% if promotion.subtitle %}<p>{{ promotion.subtitle }}</p>{% endif %}
@@ -20,43 +40,32 @@
     </div>
   {% endif %}
 
-  <section>
-    <h2 class="center">New arrivals</h2>
+  <section class="section">
+    <div class="section-head"><h2>New arrivals</h2><a href="{% url 'store' %}">See all</a></div>
     <div class="grid">
       {% for product in products %}
         {% include 'store/_product_card.html' %}
       {% empty %}
-        <p class="center muted">No products yet. Add some in the admin panel.</p>
+        <div class="empty"><p>No products yet. Add some in the admin.</p></div>
       {% endfor %}
     </div>
   </section>
 
   {% if categories %}
-  <section class="center">
+  <section class="section">
     <h2>Shop by category</h2>
-    <div class="filters" style="justify-content:center">
-      {% for category in categories %}
-        <a class="chip" href="{% url 'store' %}?category={{ category.id }}">{{ category.name }}</a>
-      {% endfor %}
-    </div>
+    <nav class="filters" aria-label="Categories">
+      {% for category in categories %}<a href="{% url 'store' %}?category={{ category.id }}">{{ category.name }}</a>{% endfor %}
+    </nav>
   </section>
   {% endif %}
 
-  <section>
-    <h2 class="center">How it works</h2>
-    <div class="features">
-      <div>
-        <h3>Your size, in stock</h3>
-        <p class="muted">Stock is tracked for every size, so what you can add to the cart is what we have.</p>
-      </div>
-      <div>
-        <h3>Pay your way</h3>
-        <p class="muted">Cash on delivery, Khalti or eSewa.</p>
-      </div>
-      <div>
-        <h3>Track your orders</h3>
-        <p class="muted">Every order is saved to your account, so you can check its status any time.</p>
-      </div>
+  <section class="section">
+    <h2 class="visually-hidden">How it works</h2>
+    <div class="steps">
+      <div><h3>Your size, in stock</h3><p>Stock is counted for every size and lens. If you can add it to your cart, we have it.</p></div>
+      <div><h3>Pay your way</h3><p>Cash when it arrives, or Khalti or eSewa at checkout. Wallet payments happen on their own page.</p></div>
+      <div><h3>Follow your order</h3><p>See each order's status under My orders. We call before we deliver.</p></div>
     </div>
   </section>
 </div>

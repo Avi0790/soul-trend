@@ -3,30 +3,25 @@
 {% block title %}Shop{% endblock %}
 
 {% block content %}
-<div class="container">
+<div class="wrap">
   <h1>Shop</h1>
-
   <div class="filters">
-    <a class="chip {% if not active_category %}active{% endif %}" href="{% url 'store' %}{% if query %}?q={{ query|urlencode }}{% endif %}">All</a>
+    <a href="{% url 'store' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not active_category %} aria-current="true"{% endif %}>All</a>
     {% for category in categories %}
-      <a class="chip {% if active_category == category.id %}active{% endif %}"
-         href="?category={{ category.id }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ category.name }}</a>
+      <a href="?category={{ category.id }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if active_category == category.id %} aria-current="true"{% endif %}>{{ category.name }}</a>
     {% endfor %}
-
-    <form class="search" method="GET" action="{% url 'store' %}">
+    <form class="search" method="GET" action="{% url 'store' %}" role="search">
       {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
-      <input type="search" name="q" value="{{ query }}" placeholder="Search products" aria-label="Search products">
-      <button class="btn btn-small" type="submit">Search</button>
+      <input type="search" name="q" value="{{ query }}" placeholder="Search" aria-label="Search products">
+      <button class="btn quiet" type="submit">Search</button>
     </form>
   </div>
-
-  <p class="muted">{{ products|length }} product{{ products|length|pluralize }}{% if query %} matching "{{ query }}"{% endif %}</p>
-
+  <p class="muted section-head">{{ products|length }} product{{ products|length|pluralize }}{% if query %} matching "{{ query }}"{% endif %}</p>
   <div class="grid">
     {% for product in products %}
       {% include 'store/_product_card.html' %}
     {% empty %}
-      <p class="muted">No products found. <a href="{% url 'store' %}">See all products</a></p>
+      <div class="empty"><p>Nothing matches that.</p><a class="btn" href="{% url 'store' %}">See all products</a></div>
     {% endfor %}
   </div>
 </div>

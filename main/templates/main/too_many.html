@@ -1,0 +1,11 @@
+{% extends 'main/base.html' %}
+
+{% block title %}Too many tries{% endblock %}
+
+{% block content %}
+<div class="wrap narrow stack">
+  <h1>Too many tries</h1>
+  <p>We've had a lot of requests from your connection. Please wait an hour and try again.</p>
+  <p><a class="btn" href="{% url 'home' %}">Back to the shop</a></p>
+</div>
+{% endblock %}

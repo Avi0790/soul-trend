@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
@@ -5,6 +6,7 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Category, DeliveryZone, Order, Product
 
@@ -319,8 +321,45 @@ class WalletTests(StoreTestCase):
         with self.lookup("User canceled", 29999):
             r = self.client.get(reverse("khalti_return"), {"pidx": "PIDX1"})
         self.assertRedirects(r, reverse("payment_failed", args=[order.id]), fetch_redirect_response=False)
-        self.client.get(r["Location"])
+        with self.lookup("User canceled", 29999):
+            self.client.get(r["Location"])
         self.assertEqual(Order.objects.get().status, Order.CANCELLED)
+
+    def make_old(self):
+        Order.objects.update(created_at=timezone.now() - timedelta(minutes=61))
+
+    def test_paid_order_survives_when_the_customer_never_comes_back(self):
+        self.start_khalti()
+        self.make_old()
+        with self.lookup("Completed", 29999):
+            self.assertEqual(Order.release_unpaid(), 0)
+        order = Order.objects.get()
+        self.assertEqual((order.status, order.payment_transaction_id), (Order.PAID, "TXN9"))
+
+    def test_old_order_waits_when_the_wallet_cannot_answer(self):
+        import requests
+        self.start_khalti()
+        self.make_old()
+        with mock.patch("store.payments.requests.post", side_effect=requests.ConnectionError):
+            self.assertEqual(Order.release_unpaid(), 0)
+        with self.lookup("Pending", 29999):
+            self.assertEqual(Order.release_unpaid(), 0)
+        self.assertEqual(Order.objects.get().status, Order.AWAITING_PAYMENT)
+        with self.lookup("Expired", 29999):
+            self.assertEqual(Order.release_unpaid(), 1)
+
+    def test_opening_the_failed_page_cannot_cancel_a_paid_order(self):
+        self.start_khalti()
+        with self.lookup("Completed", 29999):
+            self.client.get(reverse("payment_failed", args=[Order.objects.get().id]))
+            self.assertEqual(Order.objects.get().status, Order.PAID)
+
+    def test_paying_twice_is_stopped(self):
+        self.start_khalti()
+        order = Order.objects.get()
+        with self.lookup("Completed", 29999):
+            r = self.client.get(reverse("pay_order", args=[order.id]))
+        self.assertRedirects(r, reverse("payment_done", args=[order.id]))
 
     def test_other_user_cannot_use_the_return_link(self):
         self.start_khalti()
@@ -371,6 +410,46 @@ class WalletTests(StoreTestCase):
         with mock.patch("store.payments.requests.post", side_effect=requests.ConnectionError):
             r = self.client.get(self.checkout(payment="khalti")["Location"], follow=True)
         self.assertContains(r, "Khalti could not be reached")
+
+
+class OrderLimitTests(StoreTestCase):
+    def test_one_customer_cannot_hold_all_the_stock(self):
+        self.client.force_login(self.user)
+        for _ in range(Order.MAX_OPEN + 1):
+            self.add(self.tee)
+            response = self.checkout()
+        self.assertEqual(Order.objects.count(), Order.MAX_OPEN)
+        self.assertContains(response, "open orders")
+
+    def test_order_pages_are_not_cached(self):
+        self.client.force_login(self.user)
+        self.assertIn("no-store", self.client.get(reverse("my_orders"))["Cache-Control"])
+
+
+class ImageRuleTests(TestCase):
+    def test_only_real_photos_of_a_sensible_size(self):
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        for name, content in [("page.svg", b"<svg onload=alert(1)>"), ("big.jpg", b"0" * (5 * 1024 * 1024 + 1))]:
+            product = Product(name="Tee", description="x", price=1, image=SimpleUploadedFile(name, content))
+            with self.assertRaises(ValidationError):
+                product.full_clean()
+
+
+class DemoCatalogTests(TestCase):
+    def test_loads_once_with_pictures_and_stock(self):
+        import tempfile
+        from django.core.management import call_command
+        from io import StringIO
+        with tempfile.TemporaryDirectory() as folder, override_settings(MEDIA_ROOT=folder):
+            for _ in range(2):
+                call_command("load_demo_catalog", stdout=StringIO())
+            self.assertEqual(Product.objects.count(), 10)
+            self.assertTrue(all(p.image and p.has_options for p in Product.objects.all()))
+            home = self.client.get(reverse("home"))
+            self.assertContains(home, "Shop sunglasses")
+            page = self.client.get(reverse("product_detail", args=[Product.objects.get(name="Durbar Square Frame").id]))
+            self.assertContains(page, "<title>Durbar Square Frame | Soul Trend</title>", html=True)
 
 
 class MyOrdersTests(StoreTestCase):
@@ -428,7 +507,7 @@ class SaleTests(TestCase):
     def test_sale_page_lists_only_discounted_products(self):
         response = self.client.get(reverse("sale"))
         self.assertEqual(list(response.context["products"]), [self.tee, self.jordan])
-        self.assertContains(response, "50% OFF")
+        self.assertContains(response, "50% off")
         self.assertContains(response, "Final sale")
         self.assertContains(response, "Up to 50% off")
         self.assertNotContains(response, "Hoodie")
