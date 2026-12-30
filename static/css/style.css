@@ -365,3 +365,19 @@ form > .btn.full, .panel .btn.full { margin-top: 24px; }
   .btn, .picture img, .site-nav { transition: none; }
   .btn:active, :is(.card, .tile):hover .picture img { transform: none; }
 }
+
+/* Catalog controls and quick purchase */
+.browse { flex-wrap: wrap; justify-content: flex-start; gap: 10px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.browse input, .browse select, .quick-buy select { min-width: 0; font: inherit; padding: 10px; min-height: 44px; background: white; color: var(--ink); border: 1px solid #aaa; border-radius: 0; }
+.browse input { flex: 1 1 200px; }
+.saved-link { margin-left: auto; font-weight: 600; }
+.card form.save-item { position: absolute; right: 8px; top: 8px; margin: 0; }
+.save-item button { width: 44px; height: 44px; background: white; color: black; border: 0; border-radius: 50%; font-size: 24px; cursor: pointer; }
+.save-item button[aria-pressed=true] { background: #ffb800; }
+.card .quick-buy { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 14px; font-size: 14px; }
+.quick-buy > :is(select,button) { flex: 1 1 120px; max-width: 100%; min-height: 44px; }
+@media (max-width: 720px) {
+  .browse input { flex-basis: 100%; }
+  .browse select { flex: 1 1 40%; }
+  .card .quick-buy { margin-inline: 8px; }
+}

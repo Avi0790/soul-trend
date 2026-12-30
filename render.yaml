@@ -1,0 +1,39 @@
+# Review Render's quote first. These are paid resources. No sample stock or live keys.
+databases:
+  - name: soul-trend-db
+    region: singapore
+    plan: basic-256mb
+    ipAllowList: []
+services:
+  - type: web
+    name: soul-trend
+    region: singapore
+    runtime: python
+    plan: starter
+    autoDeployTrigger: "off"
+    buildCommand: bash build.sh
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    disk:
+      name: product-images
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: soul-trend-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DEMO_STORE
+        value: "True"
+      - key: SUPPORT_PHONE
+        value: ""
+      - key: SERVE_MEDIA
+        value: "True"
+      - key: MEDIA_ROOT
+        value: /var/data/media

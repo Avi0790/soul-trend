@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import cart, payments
+from . import cards, cart, payments
 from .forms import CheckoutForm
 from .models import Category, DeliveryZone, Order, OrderItem, Product, ProductVariant
 
@@ -22,11 +22,24 @@ def store(request):
     category_id = request.GET.get("category", "")
     if query:
         products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    if not category_id.isascii() or not category_id.isdigit() or len(category_id) > 9:
+        category_id = ""
+    size = request.GET.get("size", "").strip()
+    if size:
+        products = products.filter(variants__size=size, variants__stock__gt=0).distinct()
+    if request.GET.get("saved"):
+        products = products.filter(pk__in=request.session.get("saved_products", []))
+    sort = request.GET.get("sort", "")
+    products = products.order_by(*{
+        "low": ("price", "-pk"), "high": ("-price", "-pk"),
+    }.get(sort, ("-pk",)))
     if category_id.isdigit():
         products = products.filter(category_id=int(category_id))
     return render(request, "store/store.html", {
         "products": products,
         "categories": Category.objects.filter(product__isnull=False).distinct(),
+        "sizes": ProductVariant.objects.filter(stock__gt=0).exclude(size="").values_list("size", flat=True).order_by("size").distinct(),
+        "selected_size": size, "sort": sort,
         "query": query,
         "active_category": int(category_id) if category_id.isdigit() else None,
     })
@@ -122,6 +135,18 @@ def product_detail(request, product_id):
 def _back(request, fallback):
     target = request.POST.get("next", "")
     return redirect(target if target.startswith("/") and not target.startswith("//") else fallback)
+
+
+@require_POST
+def save_product(request, product_id):
+    get_object_or_404(Product, pk=product_id)
+    saved = request.session.get("saved_products", [])
+    if product_id in saved:
+        saved.remove(product_id)
+    else:
+        saved.append(product_id)
+    request.session["saved_products"] = saved[-100:]
+    return _back(request, "store")
 
 
 @require_POST
@@ -251,6 +276,8 @@ def _payment_options():
         options.append((Order.KHALTI, "Khalti"))
     if payments.esewa_enabled():
         options.append((Order.ESEWA, "eSewa"))
+    if cards.enabled():
+        options.append((Order.STRIPE, "Card via Stripe"))
     return options
 
 
@@ -297,16 +324,23 @@ def checkout(request):
 
 @never_cache
 @login_required
+@transaction.atomic
 def pay_order(request, order_id):
     """Send the customer to Khalti or eSewa for an order that is waiting for payment."""
-    order = get_object_or_404(Order, id=order_id, user=request.user)
+    order = get_object_or_404(Order.objects.select_for_update(), id=order_id, user=request.user)
     if order.status != Order.AWAITING_PAYMENT or order.payment_method not in Order.ONLINE:
         return redirect("order_confirmation", order_id=order.id)
 
     if order.payment_reference:
         # They may have already paid in another tab
         try:
-            if payments.settle(order) == payments.PAID:
+            state = payments.settle(order)
+            if state == payments.PENDING:
+                if order.payment_method == Order.STRIPE:
+                    return redirect(cards.start(request, order))
+                messages.info(request, "Payment is still open. Finish it in your wallet or check My orders later.")
+                return redirect("order_confirmation", order_id=order.pk)
+            if state == payments.PAID:
                 cart.clear(request.session)
                 return redirect("payment_done", order_id=order.id)
         except payments.PaymentError as exc:
@@ -315,6 +349,8 @@ def pay_order(request, order_id):
 
     reference = f"ST-{order.id}-{secrets.token_hex(4)}"
     try:
+        if order.payment_method == Order.STRIPE:
+            return redirect(cards.start(request, order))
         if order.payment_method == Order.KHALTI:
             if not payments.khalti_enabled():
                 raise payments.PaymentError("Khalti is not set up on this site.")
@@ -354,6 +390,17 @@ def _after_payment(request, order):
         messages.info(request, f"{order.get_payment_method_display()} hasn't confirmed this payment yet. We'll update the order when it does.")
         return redirect("order_confirmation", order_id=order.id)
     return None
+
+
+@never_cache
+@login_required
+def stripe_return(request, order_id):
+    order = get_object_or_404(Order, pk=order_id, user=request.user, payment_method=Order.STRIPE)
+    try:
+        return _after_payment(request, order) or redirect("order_confirmation", order_id=order.pk)
+    except payments.PaymentError as exc:
+        messages.error(request, str(exc))
+        return redirect("order_confirmation", order_id=order.pk)
 
 
 @never_cache
@@ -436,7 +483,11 @@ def cancel_order(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
     if order.status == Order.AWAITING_PAYMENT:
         try:
-            if payments.settle(order) == payments.PAID:
+            state = payments.settle(order)
+            if state == payments.PENDING:
+                messages.info(request, "The payment is still open. Wait for confirmation before cancelling.")
+                return redirect("my_orders")
+            if state == payments.PAID:
                 messages.info(request, f"Order #{order.id} is already paid, so it can't be cancelled here. Contact us for a refund.")
                 return redirect("my_orders")
         except payments.PaymentError as exc:

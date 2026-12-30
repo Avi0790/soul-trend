@@ -7,11 +7,24 @@
   <h3><a href="{% url 'product_detail' product.id %}">{{ product.name }}</a></h3>
   {% include 'store/_price.html' %}
   {% if product.final_sale %}<p class="small muted">Final sale</p>{% endif %}
-  {% if not product.sold_out and not product.has_options %}
-    <form method="POST" action="{% url 'add_to_cart' product.id %}">
+  <form class="save-item" method="post" action="{% url 'save_product' product.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button aria-label="Save {{ product.name }}" aria-pressed="{% if product.pk in saved_products %}true{% else %}false{% endif %}">{% if product.pk in saved_products %}♥{% else %}♡{% endif %}</button>
+  </form>
+  {% if not product.sold_out %}
+    <form class="quick-buy" method="post" action="{% url 'add_to_cart' product.pk %}">
       {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" class="text-link" aria-label="Add {{ product.name }} to cart">Add to cart</button>
+      <input type="hidden" name="next" value="{% url 'view_cart' %}">
+      {% if product.has_options %}
+        <select name="variant" required aria-label="Option for {{ product.name }}">
+          <option value="">Choose option</option>
+          {% for variant in product.option_list %}
+            <option value="{{ variant.pk }}" {% if not variant.stock %}disabled{% elif selected_size and selected_size == variant.size and not variant.color %}selected{% endif %}>{{ variant.label }}{% if not variant.stock %} · Sold out{% endif %}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <button class="btn small-btn" aria-label="Add {{ product.name }} to cart">Add to cart</button>
     </form>
   {% endif %}
 </article>

@@ -43,7 +43,7 @@
           <label class="choice">
             <input type="radio" name="payment" value="{{ value }}"{% if value == chosen_payment %} checked{% endif %}>
             <span><strong>{{ label }}</strong><br>
-              <span class="muted small">{% if value == 'cod' %}Pay when your order arrives{% elif value == 'khalti' %}Khalti wallet, mobile banking, connectIPS or card{% else %}Pay from your eSewa wallet{% endif %}</span>
+              <span class="muted small">{% if value == 'cod' %}Pay when your order arrives{% elif value == 'khalti' %}Khalti wallet, mobile banking, connectIPS or card{% elif value == 'stripe' %}Pay by card on Stripe’s secure checkout{% else %}Pay from your eSewa wallet{% endif %}</span>
             </span>
           </label>
         {% endfor %}
@@ -60,7 +60,7 @@
       </ul>
       <p class="row-between total"><span>Total</span><span data-total data-items="{{ items_total }}">{{ items_total|npr }}</span></p>
       <button type="submit" class="btn full">Place order</button>
-      {% if payment_options|length > 1 %}<p class="muted small help">Khalti and eSewa open their own page to pay, then bring you back here.</p>{% endif %}
+      {% if payment_options|length > 1 %}<p class="muted small help">Online payments open the provider’s checkout and return here for confirmation.</p>{% endif %}
       <p class="help"><a href="{% url 'view_cart' %}">Edit cart</a></p>
     </div>
   </form>

@@ -190,8 +190,9 @@ class Order(models.Model):
     PAY_ON_DELIVERY = "cod"
     KHALTI = "khalti"
     ESEWA = "esewa"
-    PAYMENT_CHOICES = [(PAY_ON_DELIVERY, "Cash on delivery"), (KHALTI, "Khalti"), (ESEWA, "eSewa")]
-    ONLINE = (KHALTI, ESEWA)
+    STRIPE = "stripe"
+    PAYMENT_CHOICES = [(PAY_ON_DELIVERY, "Cash on delivery"), (KHALTI, "Khalti"), (ESEWA, "eSewa"), (STRIPE, "Card via Stripe")]
+    ONLINE = (KHALTI, ESEWA, STRIPE)
 
     PENDING = "pending"
     AWAITING_PAYMENT = "awaiting_payment"
@@ -235,7 +236,7 @@ class Order(models.Model):
     payment_method = models.CharField(max_length=10, choices=PAYMENT_CHOICES, default=PAY_ON_DELIVERY)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
     total = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
-    payment_reference = models.CharField(max_length=255, blank=True, help_text="Khalti pidx or eSewa transaction ID")
+    payment_reference = models.CharField(max_length=255, blank=True, help_text="Provider checkout reference")
     payment_transaction_id = models.CharField(max_length=255, blank=True, help_text="Transaction code from the wallet")
     tracking_note = models.CharField(max_length=200, blank=True, help_text="Courier name and tracking number, shown to the customer")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -265,7 +266,7 @@ class Order(models.Model):
 
         with transaction.atomic():
             order = Order.objects.select_for_update().get(pk=self.pk)
-            if order.status == self.CANCELLED:
+            if order.status != self.status or order.payment_reference != self.payment_reference or order.status == self.CANCELLED:
                 self.status = order.status
                 return False
             for item in order.items.select_related("variant", "product"):
