@@ -48,7 +48,7 @@ class CatalogTests(StoreTestCase):
         self.assertEqual(self.client.get(reverse("product_detail", args=[999])).status_code, 404)
 
     def test_home_page(self):
-        self.assertContains(self.client.get(reverse("home")), "New Arrivals")
+        self.assertContains(self.client.get(reverse("home")), "New arrivals")
 
 
 class CartTests(StoreTestCase):
@@ -440,11 +440,19 @@ class SaleTests(TestCase):
         cheap_first = self.client.get(url, {"sort": "price_asc"}).context["products"]
         self.assertEqual(list(cheap_first), [self.tee, self.jordan])
         self.assertEqual(list(self.client.get(url, {"category": self.tees.id}).context["products"]), [self.tee])
-        self.assertEqual(list(self.client.get(url, {"price": "under50"}).context["products"]), [self.tee])
+        self.assertEqual(list(self.client.get(url, {"price": "under2000"}).context["products"]), [self.tee, self.jordan])
         self.assertEqual(list(self.client.get(url, {"off": "40"}).context["products"]), [self.jordan])
         weird = self.client.get(url, {"sort": "drop table", "price": "free", "off": "99"})
         self.assertEqual(weird.status_code, 200)
         self.assertEqual(len(weird.context["products"]), 2)
+
+    def test_price_filter_is_in_rupees(self):
+        Product.objects.filter(id=self.jordan.id).update(price=Decimal("5000.00"), compare_at_price=Decimal("9000.00"))
+        url = reverse("sale")
+        self.assertNotContains(self.client.get(url), "$")
+        self.assertContains(self.client.get(url), "Under Rs. 2,000")
+        for key, expected in {"under2000": [self.tee], "2000to5000": [], "5000to10000": [self.jordan]}.items():
+            self.assertEqual(list(self.client.get(url, {"price": key}).context["products"]), expected, key)
 
     def test_promotion_shows_and_expires(self):
         from datetime import timedelta

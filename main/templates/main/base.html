@@ -4,12 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Soul Trend{% endblock %} | Soul Trend</title>
+  <title>{% block title %}Shop{% endblock %} | Soul Trend</title>
   <link rel="icon" href="{% static 'images/logo.png' %}">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   {% if promotion and promotion.announcement_list %}
     <div class="announce" role="region" aria-label="Store announcements">
       {% for line in promotion.announcement_list %}
@@ -18,7 +19,7 @@
     </div>
   {% endif %}
 
-  <nav class="site-nav">
+  <nav class="site-nav" aria-label="Main">
     <a class="brand" href="{% url 'home' %}">
       <img src="{% static 'images/logo.png' %}" alt="Soul Trend logo">
       <span>Soul Trend</span>
@@ -29,7 +30,7 @@
       <a href="{% url 'store' %}">Shop</a>
       <a class="nav-sale" href="{% url 'sale' %}">{% if promotion %}{{ promotion.title }}{% else %}Sale{% endif %}</a>
       <a href="{% url 'about' %}">About</a>
-      <a href="{% url 'view_cart' %}">Cart<span class="cart-badge">{{ cart_count }}</span></a>
+      <a href="{% url 'view_cart' %}">Cart<span class="cart-badge">{{ cart_count }}<span class="visually-hidden"> item{{ cart_count|pluralize }}</span></span></a>
       {% if user.is_authenticated %}
         <a href="{% url 'my_orders' %}">My Orders</a>
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
@@ -53,7 +54,7 @@
     </ul>
   {% endif %}
 
-  <main>
+  <main id="main">
     {% block content %}{% endblock %}
   </main>
 

@@ -1,5 +1,7 @@
 # Soul Trend
 
+![tests](https://github.com/Avi0790/soul-trend/actions/workflows/tests.yml/badge.svg)
+
 An online store for clothing and sunglasses, built with Django for customers in Nepal. Shoppers pick a size or color,
 add items to a cart, and check out with cash on delivery, Khalti, or eSewa. Prices are in Nepali rupees, stock is
 tracked per size, and staff run products, stock, delivery fees, sales and orders from the Django admin.
@@ -59,7 +61,7 @@ To try wallet payments in the sandboxes (no real money):
 python manage.py test
 ```
 
-44 tests cover the catalog, cart and stock rules (including stock running out mid-checkout), Nepali phone
+45 tests cover the catalog, cart and stock rules (including stock running out mid-checkout), Nepali phone
 numbers and rupee formatting, delivery fees, users only seeing and cancelling their own orders, sales, and the
 Khalti and eSewa flows (with the wallets mocked, so no keys or network are needed), including forged and
 underpaid returns.
@@ -69,7 +71,7 @@ underpaid returns.
 - Build command: `./build.sh` (installs packages, collects static files, migrates, loads the sample catalog once)
 - Start command: `gunicorn config.wsgi`
 - Environment variables: `DEBUG=False`, `DJANGO_SECRET_KEY` (a long random string), `SERVE_MEDIA=True`, and
-  and the Khalti / eSewa keys and URLs from `.env.example`.
+  the Khalti / eSewa keys and URLs from `.env.example`.
 
 Render's free tier has no persistent disk, so the SQLite database and uploaded images reset on each deploy. For a
 real store, move to PostgreSQL and cloud storage for images.
