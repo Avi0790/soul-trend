@@ -30,7 +30,16 @@ export function makeStage(canvas, { shadow = 0.32, preserveDrawingBuffer = false
   scene.add(floor);
 
   const camera = new PerspectiveCamera(26, 1, 1, 200);
-  camera.position.set(0, 7.5, 37);
-  camera.lookAt(0, -0.6, -2);
-  return { renderer, scene, camera };
+  camera.position.set(0, 9, 37);
+  camera.lookAt(0, -2.4, -2); // a little below the glasses, which leaves room for the title
+  return { renderer, scene, camera, floor };
+}
+
+// Fill the frame: at least this much floor is visible across, so a phone shows the whole pair too
+const WIDTH = 23, HEIGHT = 17.5, DISTANCE = 38.8;
+export function frame(camera, aspect) {
+  camera.aspect = aspect;
+  const half = Math.max(HEIGHT / 2, WIDTH / 2 / aspect);
+  camera.fov = (Math.atan(half / DISTANCE) * 360) / Math.PI;
+  camera.updateProjectionMatrix();
 }

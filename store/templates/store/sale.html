@@ -5,14 +5,14 @@
 {% block scripts %}<script src="{% static 'js/sale.js' %}" defer></script>{% endblock %}
 
 {% block content %}
-<div class="wrap">
+<div class="wrap wide">
   <h1>{% if promotion %}{{ promotion.title }}{% else %}Sale{% endif %}</h1>
   {% if promotion.subtitle %}<p>{{ promotion.subtitle }}</p>{% elif best_discount %}<p>Up to {{ best_discount }}% off</p>{% endif %}
   {% if promotion.ends_at %}<p class="countdown" data-ends="{{ promotion.ends_at|date:'c' }}">Ends {{ promotion.ends_at|date:"M j, g:i A" }}</p>{% endif %}
   {% if promotion.fine_print %}<p class="small muted">{{ promotion.fine_print }}</p>{% endif %}
 
   {% if tiles %}
-  <nav class="filters" aria-label="Shop the sale by category">
+  <nav class="tabs" aria-label="Shop the sale by category">
     <a href="{% query_with 'category' '' %}"{% if not active_category %} aria-current="true"{% endif %}>All deals</a>
     {% for tile in tiles %}
       <a href="{% query_with 'category' tile.category.id %}"{% if active_category == tile.category.id %} aria-current="true"{% endif %}>{{ tile.category.name }}</a>
@@ -21,7 +21,7 @@
   {% endif %}
 
   <div class="sale-toolbar">
-    <button type="button" class="btn quiet small-btn filter-toggle" aria-controls="sale-filters" aria-expanded="true">Hide filters</button>
+    <button type="button" class="text-link filter-toggle" aria-controls="sale-filters" aria-expanded="true">Hide filters</button>
     {% if filters_on %}<a href="{% url 'sale' %}{% if active_sort != 'featured' %}?sort={{ active_sort }}{% endif %}">Clear filters</a>{% endif %}
     <span class="result-count muted">{{ products|length }} result{{ products|length|pluralize }}</span>
   </div>

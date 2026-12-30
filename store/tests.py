@@ -53,6 +53,29 @@ class CatalogTests(StoreTestCase):
         self.assertContains(self.client.get(reverse("home")), "New arrivals")
 
 
+class HomeAndMenuTests(StoreTestCase):
+    def test_menu_lists_only_categories_with_products(self):
+        Category.objects.create(name="Empty shelf")
+        page = self.client.get(reverse("about"))
+        full = Category.objects.filter(product__isnull=False).distinct()
+        self.assertTrue(full)
+        for category in full:
+            self.assertContains(page, f"?category={category.id}")
+        self.assertNotContains(page, "Empty shelf")
+
+    def test_home_tiles_show_the_newest_picture_of_each_category(self):
+        shoes = Category.objects.create(name="Shoes")
+        for picture in ("old.webp", "new.webp"):
+            Product.objects.create(name=picture, description="x", price=10, category=shoes, image=f"product_images/{picture}")
+        Product.objects.create(name="No picture yet", description="x", price=10, category=shoes)
+        tiles = self.client.get(reverse("home")).context["tiles"]
+        self.assertEqual([(t["category"], t["image"].name) for t in tiles], [(shoes, "product_images/new.webp")])
+
+    def test_home_works_with_an_empty_store(self):
+        Product.objects.all().delete()
+        self.assertContains(self.client.get(reverse("home")), "No products yet")
+
+
 class CartTests(StoreTestCase):
     def cart(self):
         return self.client.session.get("cart", {})

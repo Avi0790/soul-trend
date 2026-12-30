@@ -69,6 +69,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'store.context_processors.cart_count',
                 'store.context_processors.promotion',
+                'store.context_processors.nav_categories',
                 'store.context_processors.store_details',
             ],
             'builtins': ['store.templatetags.money', 'store.templatetags.swatch'],
